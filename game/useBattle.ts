@@ -1,19 +1,20 @@
+import {closeSolo,soloGame,unlocked,victory,type Solo} from './circuit';
 import {DeskLife} from './ambience';
 import {useCallback,useEffect,useRef,useState} from 'react';
-import {start,apply,closeDay,DAYS,ROUND,START,count,value,xp,urgency,companies,type Game,type Action} from './engine';
+import {start,apply,closeDay,DAYS,ROUND,START,count,value,xp,urgency,companies,cards,type Card,type Game,type Action} from './engine';
 import type {Message,Session,Snapshot} from './rooms';
 
 export type Mode='solo'|'local'|'online';
 type Save={
-  solo: Game; local: Game|null; seat:number; cover:boolean;
+  solo: Solo; medals?:number[]; local: Game|null; seat:number; cover:boolean;
   lifetime:number; played:number; best:number; wins:number; earned:number;
   audio:boolean; scored:string[]; review?:boolean; motionOff?:boolean; hapticsOff?:boolean;
 };
 function fresh():Save {
-  return {solo:start(),local:null,seat:0,cover:false,lifetime:0,played:0,best:0,wins:0,earned:0,audio:false,scored:[]};
+  return {solo:soloGame(0,true),local:null,seat:0,cover:false,lifetime:0,played:0,best:0,wins:0,earned:0,audio:false,scored:[]};
 }
 type Link={session:Session;view:Snapshot};
-export type Modal='rules'|'trade'|'profile'|'quests'|'duel'|'news'|'settings'|'skip'|'reset'|'scene'|'orders'|'leave'|'recap'|null;
+export type Modal='league'|'cards'|'rules'|'trade'|'profile'|'quests'|'duel'|'news'|'settings'|'skip'|'reset'|'scene'|'orders'|'leave'|'recap'|null;
 const key='marketbattle-v1';
 const roundTime=(ms:number)=>Math.max(0,Math.ceil(ms/1000));
 function get<T>(type:'sessionStorage'|'localStorage',key:string):T|null{
@@ -50,7 +51,7 @@ export function useBattle(){
   const [link,setLink]=useState<Link|null>(null);
   const [modal,show]=useState<Modal>(null);
   const [notice,say]=useState('');
-  const [reward,celebrate]=useState<{stamp:number;xp:number;title:string;label:string}|null>(null);
+  const [reward,celebrate]=useState<{stamp:number;card?:Card;xp:number;title:string;label:string}|null>(null);
   const [visit,callMia]=useState(0);
   const [problem,report]=useState('');
   const [busy,lock]=useState(false);
@@ -65,7 +66,9 @@ export function useBattle(){
   const seat=online?link.view.seat:local?save.seat:0;
   const me=online?link.view.self:game.players[seat];
   const day=market.day, finished=day>DAYS;
-  const other=online?link.view.opponent:local?game.players[1-seat].values.at(-1)!:0;
+  const rival=mode==='solo'?save.solo.rival:undefined;
+  const medals=save.medals??[];
+  const other=online?link.view.opponent:local?game.players[1-seat].values.at(-1)!:rival?.player.values.at(-1)??0;
   const handoff=local && save.cover && !finished, waiting=online && link.view.waiting;
   const review=mode==='solo' && save.review && !finished && !!me.history?.length;
   const lastReport=me.history?.at(-1);
@@ -162,8 +165,11 @@ export function useBattle(){
     haptic();sound([440,660]);
   }
   const sound=(notes=[440,660])=>{if(save.audio)chime(notes);};
-  function reset(m:Mode) {
-    if(m==='solo')patch({solo:start(),review:false});
+  function reset(m:Mode,id=save.solo.rival?.id??0) {
+    if(m==='solo'){
+      if(!unlocked(id,medals))return;
+      patch({solo:soloGame(id),review:false});
+    }
     else if(m==='local')patch({local:start(true),cover:true,seat:0});
     go(m);sound();
   }
@@ -202,7 +208,10 @@ export function useBattle(){
         const next=structuredClone(game);
         player=next.players[seat];
         apply(player,next.market,action);
-        if(end && next.players.every(p=>p.ready))closeDay(next);
+        if(end && next.players.every(p=>p.ready)){
+          if(local)closeDay(next);
+          else closeSolo(next);
+        }
         const changes:Partial<Save>=local?{local:next,seat:1-seat,cover:end}:{solo:next};
         if(!end && local) changes.seat=seat;
         if(end && !local){
@@ -212,6 +221,9 @@ export function useBattle(){
         }
         if(next.market.day>DAYS) {
           const scores=next.players.map(p=>value(p,next.market));
+          if(!local && rival && victory(next) && !medals.includes(rival.id)){
+            changes.medals=[...medals,rival.id];
+          }
           changes.seat=0;
           changes.cover=false;
           changes.played=save.played+1;
@@ -224,6 +236,11 @@ export function useBattle(){
       if(action.kind==='end') {
         const profit=player.history?.at(-1)?.difference??0;
         sound(profit<0?[440,370,294]:[392,523,659]);haptic([22,45,25]);positions(false);say('');
+      } else if(action.kind==='card'){
+        desk.cue('notes');
+        sound([392,587,784,1175]);haptic([18,36,30]);
+        say('');
+        celebrate({stamp:Date.now(),card:action.card,title:cards[action.card].name+' activé',xp:0,label:'Effet à la clôture du jour '+day});
       } else if(action.kind==='guess'){
         desk.cue('mouse');haptic();sound([494,740]);
         say('Pronostic validé · Résultat à la clôture');
@@ -243,10 +260,9 @@ export function useBattle(){
   }
   const endDay=()=>count(me,day)===0?show('skip'):act({kind:'end'});
   const totalXP=save.lifetime+(finished?0:xp(me));
-  return {desk,active,review,nextSession,lastReport,visit,recall:()=>callMia(n=>n+1),reward,sound,haptic,
+  return {desk,rival,medals,active,review,nextSession,lastReport,visit,recall:()=>callMia(n=>n+1),reward,sound,haptic,
     save,patch,mode,go,link,modal,show,notice,say,problem,report,busy,online,local,game,market,seat,me,day,finished,other,
     handoff,waiting,rushLeft,seconds,totalXP,loaded,id,tab,positions,inspect,pass,reset,connect,unlink,act,endDay,
     toggleSound:()=>{if(!save.audio)chime([440,660]);patch({audio:!save.audio});}};
 }
 export type BattleState=ReturnType<typeof useBattle>;
-

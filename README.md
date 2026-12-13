@@ -2,7 +2,7 @@
 
 Jeu de bourse fictive en français, conçu pour le téléphone. Chaque joueur commence avec 100 $ virtuels et gère son portefeuille pendant cinq journées. Les nouvelles de Mia influencent la séance suivante. Les quêtes rapportent de l’expérience.
 
-- **Solo** — terminer avec au moins 110 $ de patrimoine.
+- **Circuit solo** — atteindre 110 $ et dépasser Nox, puis Iris et Kyo. Chaque victoire débloque le rival suivant. Les parties commencées avant la version 1.3 conservent leur ancien objectif.
 - **Duel** — affronter un ami par code ou à tour de rôle sur le même écran. Le portefeuille le mieux valorisé remporte les 200 $ fictifs du pot. En cas d’égalité, chacun récupère 100 $.
 
 Aucun cours réel, achat intégré ou retrait d’argent.
@@ -16,6 +16,35 @@ Après extraction, ouvre **Jouer.html** dans un navigateur récent. Garde le dos
 Le trader surveille son écran, tape sur le clavier, manipule la souris et se tourne vers son carnet. Touche l’un de ces trois objets pour lui proposer un geste. Un ordre déclenche une saisie au clavier et un pronostic un mouvement de souris. Le chat s’étire, quitte la table et revient quelques secondes plus tard. Une caresse retarde son départ.
 
 La vue agrandie conserve la même animation. Celle-ci s’interrompt quand le bureau sort de l’écran ou que l’onglet est masqué. Les chronomètres des duels et des urgences continuent. Pour figer les personnages, choisis les animations réduites dans les paramètres ou sur ton appareil.
+
+## Le circuit et les cartes
+
+Ouvre **Solo** pour examiner les rivaux et choisir un défi débloqué. Chacun commence à 100 $ et joue ses ordres avant le tirage des cours. Nox garde une réserve, Iris répartit ses achats et Kyo concentre son capital. Le bilan révèle la principale position de ton rival. Les trophées sont enregistrés sur cet appareil.
+
+En solo comme en duel, touche **Cartes** puis sélectionne et confirme ton choix. La carte est engagée jusqu’à la clôture. Tu peux jouer une seule carte par jour, une seule fois chacune sur les cinq journées. Les cartes sont gratuites et ne consomment aucun ordre.
+
+| Carte | Effet sur le portefeuille |
+| --- | --- |
+| Bouclier | Rembourse la perte nette de la séance dans la limite de 5 $. |
+| Turbo | Avec un bon pronostic, ajoute le gain net du jour dans la limite de 5 $. |
+| Trio | Ajoute 4 $ si tu possèdes au moins trois titres différents et qu’au moins deux progressent. |
+
+Au jour 2, une seconde nouvelle apparaît dans le flash de Mia. Repère la mention **Écho** dans le marché et touche le titre concerné. La nouvelle principale déplace la variation de 9 points, l’écho de 7 points, à la hausse ou à la baisse. La variation aléatoire propre à chaque titre est comprise entre −12 et +12 points. En finale, l’intervalle passe à ±18 points. La fiche d’ordre affiche l’impact possible sur les titres que tu détiendrais après l’opération, hors cartes.
+
+## Sur un VPS Linux avec systemd
+
+Le script de première installation utilise uniquement une IPv4 locale explicite. Vérifie d’abord la disponibilité du port sur l’IP réservée au jeu. Exécute ces commandes à la racine du dépôt en remplaçant l’adresse d’exemple. Le deuxième appel nécessite les droits root.
+
+```bash
+bash deploy/install.sh --check 192.0.2.1 80
+sudo bash deploy/install.sh 192.0.2.1 80
+```
+
+Le script s’arrête si l’adresse est absente, si le port est occupé sur cette IP ou en écoute globale, ou si MarketBattle existe déjà. Dans ce cas, choisis un port libre comme 8088 et ajoute ce port à l’adresse de test. N’arrête pas le service existant. Les hôtes qui utilisent du NAT doivent disposer d’une adresse locale dédiée.
+
+Les fichiers résident dans `/opt/marketbattle`, le service est `marketbattle.service` et sa base SQLite est dans `/var/lib/marketbattle`. Le script utilise Node.js 24 ou supérieur dans `/usr/bin` si disponible. Sinon, il télécharge une archive Linux x64 ou ARM64 de Node 24, vérifie sa somme SHA-256 avec le manifeste de la distribution et en extrait une copie privée. Aucun changement de pare-feu, proxy, DNS ou gestionnaire de paquets. Le service fonctionne sous un compte dynamique avec des limites de mémoire et de processeur. L’installation teste les fichiers statiques et la création d’un salon sur l’adresse locale avant d’activer le démarrage automatique.
+
+Pour arrêter uniquement ce jeu, exécute `sudo systemctl disable --now marketbattle.service`. Pour le diagnostic, utilise `sudo journalctl -u marketbattle.service -n 40`. Le point d’entrée initial utilise HTTP. L’accès extérieur et HTTPS restent à configurer sur l’hôte en fonction du domaine et du réseau. Un nom DuckDNS seul ne fournit pas HTTPS. Pour une bêta privée, limite l’accès aux testeurs.
 
 ## À deux sur le même Wi-Fi
 
@@ -33,7 +62,7 @@ Mia entre dans le bureau pour te présenter les nouvelles. Touche le bouton de r
 
 Touche une entreprise. Choisis une quantité puis confirme l’ordre. Les actions détenues sont visibles sous **Positions**. La valeur totale comprend les titres encore en portefeuille. Le cours évolue à la clôture de chaque journée, avec un effet lié à la nouvelle et une variation aléatoire.
 
-Tu disposes de trois ordres par jour. Un ordre peut inclure plusieurs actions de la même entreprise. La barre en bas de l’écran garde l’objectif à portée du pouce. La clôture décompose les gains, les pertes et les séries. Les réglages permettent de réduire les animations et de couper les sons ou les vibrations disponibles.
+Tu disposes de trois ordres par jour. Un ordre peut inclure plusieurs actions de la même entreprise. L’éclair au-dessus des titres indique tes ordres restants. La barre en bas de l’écran garde les cartes et les quêtes à portée du pouce. La clôture décompose les gains, les pertes et les séries. Les réglages permettent de réduire les animations et de couper les sons ou les vibrations disponibles.
 
 Les quêtes valent 50 XP et les défis des jours 2 et 4 rapportent 30 XP en cas de réussite dans les 30 secondes. L’expérience fait progresser le niveau sans modifier le classement.
 
@@ -44,6 +73,7 @@ En duel sur un seul écran, chacun joue à tour de rôle derrière un écran de 
 Le dossier contient les sources et une version compilée prête à servir. Pour mettre le projet dans un dépôt vide, place son contenu à la racine, en conservant le fichier `.gitignore`. Les bases locales restent hors du dépôt.
 
 - `game/engine.ts` calcule les cours et les soldes en centimes.
+- `game/circuit.ts` gère les rivaux et la progression. `game/CircuitUI.tsx` et `game/Sprites.tsx` affichent le circuit et les cartes.
 - `game/rooms.ts` valide les ordres et les transitions. La version du salon protège les écritures simultanées.
 - `local/db.mjs` et `drizzle/0000_rooms.sql` initialisent la base SQLite locale au premier lancement.
 - `game/Battle.tsx`, `game/Panels.tsx`, `game/Art.tsx`, `game/Studio.tsx` et `game/style.css` composent l’interface React.
@@ -54,4 +84,3 @@ Le dossier contient les sources et une version compilée prête à servir. Pour 
 Lance `node --test tests/*.test.mjs` pour vérifier le jeu et le serveur. Après une modification de l’interface, lance `npm install` puis `npm run build` pour régénérer `web/` et `Jouer.html`.
 
 Cette version vise les parties privées entre amis. Les profils sont locaux. Le serveur ne fournit ni comptes permanents, ni classement public, ni protection contre les abus d’un service ouvert au public.
-
