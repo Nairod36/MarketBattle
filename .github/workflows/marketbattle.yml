@@ -23,11 +23,13 @@ jobs:
           from deploy import auto
           with tempfile.TemporaryDirectory() as folder:
               auto.BASE = Path(folder)
-              auto.build(os.environ["GITHUB_SHA"])
+              image = auto.build(os.environ["GITHUB_SHA"])
               config = auto.BASE / "Caddyfile"
               config.write_text(auto.caddyfile("example.duckdns.org", "blue"))
               auto.docker("run", "--rm", "--network", "none", "--entrypoint", "caddy",
                           "-v", str(config)+":/etc/mb/Caddyfile:ro", "caddy:2-alpine",
                           "validate", "--config", auto.CONFIG, "--adapter", "caddyfile",
                           stream=True, timeout=150)
+              from deploy.check_switch import check
+              check(image)
           PY
