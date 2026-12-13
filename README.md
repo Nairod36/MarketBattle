@@ -1,11 +1,17 @@
 # MarketBattle
 
-Jeu de bourse fictive en français, conçu pour le téléphone. Chaque joueur commence avec 100 $ virtuels et gère son portefeuille pendant cinq journées. Les nouvelles de Mia influencent la séance suivante. Les quêtes rapportent de l’expérience.
+Jeu de bourse fictive en français et en anglais, conçu pour le téléphone. Chaque joueur commence avec 100 $ virtuels et gère son portefeuille pendant cinq journées. Les nouvelles de Mia influencent la séance suivante. Les quêtes rapportent de l’expérience.
 
 - **Circuit solo** — atteindre 110 $ et dépasser Nox, puis Iris et Kyo. Chaque victoire débloque le rival suivant. Les parties commencées avant la version 1.3 conservent leur ancien objectif.
 - **Duel** — affronter un ami par code ou à tour de rôle sur le même écran. Le portefeuille le mieux valorisé remporte les 200 $ fictifs du pot. En cas d’égalité, chacun récupère 100 $.
 
 Aucun cours réel, achat intégré ou retrait d’argent.
+
+## Français / English
+
+Touche le globe **EN** ou **FR** en haut à droite du bureau pour changer de langue pendant une partie. Le choix est aussi disponible dans **Paramètres → Langue** et sur l’écran de passage du téléphone. Au premier lancement, le jeu utilise l’anglais si la langue du navigateur est l’anglais et le français dans les autres cas. Le navigateur mémorise le choix sur cet appareil si le stockage local est autorisé. Chaque joueur en ligne choisit sa langue indépendamment. Les chronomètres continuent de tourner.
+
+Tap the **EN** globe on the trading floor or choose **Paramètres → Langue → English**. You can switch at any time without restarting your game. Your choice is saved on this device and does not affect your opponent.
 
 ## Jouer immédiatement
 

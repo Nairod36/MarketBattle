@@ -715,3 +715,25 @@ p{line-height:1.55;color:#c2c2da}
  .mission-bar,.match-info button{font-size:.76rem}
  .match-info svg:first-child{display:none}
 }
+
+/* Keep the language switch in reach without widening the mobile header. */
+.language-switch{min-height:42px;padding:0 11px;gap:6px;border:1px solid #ffffff38;border-radius:12px;background:#110f21ed;color:var(--mint);font:700 .9rem DM,sans-serif;flex-shrink:0;box-shadow:0 2px 8px #0a07184d}
+.scene-top .language-switch{margin-left:auto;margin-right:8px}
+.locked-title{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.language-options{display:flex;gap:4px;align-items:center;font-weight:700}
+.language-options span{display:flex;gap:8px;align-items:center;margin-right:auto}
+.language-options button{font-size:.91rem;min-height:44px;padding:0 12px;border-radius:11px;border:1px solid var(--line);background:#10101c;color:var(--muted)}
+.language-options [aria-pressed=true]{background:#163231;color:var(--mint);border-color:#2b685a}
+@media(max-width:850px){
+ .scene-top .language-switch{min-height:36px;border-radius:10px;padding:0 9px;font-size:.84rem}
+}
+@media(max-width:580px){
+ .scene-top .language-switch{min-height:36px;padding:0 8px;gap:4px;margin-right:6px}
+ .scene-top .expand,.scene-top .day{height:36px}
+ .scene-top .expand{width:36px}
+}
+@media(max-width:365px){
+ .language-options span svg{display:none}
+ .language-options button{padding:0 9px}
+ .scene-top .day i{display:none}
+}

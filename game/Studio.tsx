@@ -1,11 +1,12 @@
+import {useLocale} from './Language';
 import {useEffect,useId,useState,type CSSProperties} from 'react';
 import {DeskActors} from './DeskActors';
 import {Radio,TrendingDown,TrendingUp,Flame,Check,RotateCcw} from 'lucide-react';
-import {companies,cards,DAYS,bonusFor,urgency,change,type Market,type Player} from './engine';
+import {companies,DAYS,bonusFor,urgency,change,type Market,type Player} from './engine';
 import type {BattleState} from './useBattle';
 import {CardIcon} from './Sprites';
 import {Pixel} from './Art';
-import {money,percent} from './format';
+
 
 type Props={b:BattleState};
 const skyline=[[538,270],[601,90],[584,140],[803,277],[520,301],[1447,180],[1519,74],[1293,324],[1197,310],[1425,360],[995,367],[756,195]];
@@ -46,6 +47,7 @@ function City({market}:{market:Market}){
 }
 
 export function Studio({b,expanded=false}:Props & {expanded?:boolean}){
+  const {t}=useLocale();
   const [ready,setReady]=useState(false);
   const [lastCall,remind]=useState(false);
   const [arrived,arrive]=useState(false);
@@ -62,7 +64,7 @@ export function Studio({b,expanded=false}:Props & {expanded?:boolean}){
     return ()=>clearTimeout(t);
   },[visit,ready]);
   return <>
-    <img className="room" src="./room.webp" alt="Le trader consulte son carnet, tape au clavier et utilise la souris. Le chat va et vient. Mia apporte les nouvelles."/>
+    <img className="room" src="./room.webp" alt={t('Le trader consulte son carnet, tape au clavier et utilise la souris. Le chat va et vient. Mia apporte les nouvelles.')}/>
     <City market={b.market}/>
     <div className="sunshine"/>
     {b.rival && b.rival.id>0 && <div aria-hidden="true" className={'weather sky-'+b.rival.id}>
@@ -71,7 +73,7 @@ export function Studio({b,expanded=false}:Props & {expanded?:boolean}){
     <img src="./mia.webp" className="atlas" alt="" onLoad={()=>setReady(true)}
       ref={img=>{if(img?.complete && img.naturalWidth && !ready)setReady(true)}}/>
     {ready && <div key={visit} className={'visitor '+(urgent?'alerting':'')}>
-      <button className="walk" aria-label="Écouter Mia" onClick={()=>b.show('news')}>
+      <button className="walk" aria-label={t('Écouter Mia')} onClick={()=>b.show('news')}>
         <span className="sprite-mia"/>
         <span className="speech">{urgent?'!':<Radio size={20}/>}</span>
       </button>
@@ -84,19 +86,21 @@ export function Studio({b,expanded=false}:Props & {expanded?:boolean}){
 }
 
 export function Forecast({b}:Props){
+  const {t}=useLocale();
   const p=b.me, next=bonusFor((b.lastReport?.streak??0)+1);
   return <div className="forecast">
     <span className="bet-title">{b.lastReport?.streak?<Flame size={17}/>:null}{companies[b.market.news.asset].ticker} <span>· +{next} XP</span></span>
-    {p.guess?<span className={'picked '+(p.guess==='up'?'up':'down')}><Check size={16}/> {p.guess==='up'?'Hausse':'Baisse'} prédite</span>:
-      <div className="choices" role="group" aria-label="Pronostic du jour">
-        <button disabled={p.ready||b.busy} className="up" onClick={()=>b.act({kind:'guess',direction:'up'})}><TrendingUp size={17}/>Hausse</button>
-        <button disabled={p.ready||b.busy} className="down" onClick={()=>b.act({kind:'guess',direction:'down'})}><TrendingDown size={17}/>Baisse</button>
+    {p.guess?<span className={'picked '+(p.guess==='up'?'up':'down')}><Check size={16}/> {p.guess==='up'?t('Hausse prédite'):t('Baisse prédite')}</span>:
+      <div className="choices" role="group" aria-label={t('Pronostic du jour')}>
+        <button disabled={p.ready||b.busy} className="up" onClick={()=>b.act({kind:'guess',direction:'up'})}><TrendingUp size={17}/>{t('Hausse')}</button>
+        <button disabled={p.ready||b.busy} className="down" onClick={()=>b.act({kind:'guess',direction:'down'})}><TrendingDown size={17}/>{t('Baisse')}</button>
       </div>}
-    <button className="replay" aria-label="Rejouer l’arrivée de Mia" onClick={()=>{b.recall();b.haptic(8)}}><RotateCcw size={17}/></button>
+    <button className="replay" aria-label={t('Rejouer l’arrivée de Mia')} onClick={()=>{b.recall();b.haptic(8)}}><RotateCcw size={17}/></button>
   </div>
 }
 
 export function Counter({amount,from,ratio=false}:{amount:number;from?:number;ratio?:boolean}){
+  const {money,percent}=useLocale();
   const [number,set]=useState(from??amount);
   useEffect(()=>{
     if(number===amount || window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('still')){
@@ -123,16 +127,20 @@ export function Bits(){
   })}</span>;
 }
 export function Receipt({b}:Props){
+  const {t,cards}=useLocale();
   const r=b.reward;
   if(!r || !b.active || b.modal)return null;
+  const title=r.card?t('{card} activé',{card:cards[r.card].name}):r.xp>=50?t('Quête accomplie !'):r.xp?t('Urgence réussie !'):r.order.side==='buy'?t('Achat confirmé'):t('Vente confirmée');
+  const label=r.card?t('Effet à la clôture du jour {day}',{day:r.day}):(r.order.side==='buy'?t('Achat'):t('Vente'))+' · '+r.order.qty+' '+companies[r.order.asset].ticker;
   return <div className="receipt" key={r.stamp} role="status">
     {!!r.xp && <Bits/>}
     {r.card?<CardIcon card={r.card} size={40}/>:<Pixel name={r.xp?'trophy':'coin'} size={36}/>}
-    <div><b>{r.title}</b><small>{r.label}</small></div>
+    <div><b>{title}</b><small>{label}</small></div>
     {!!r.xp && <strong>+{r.xp} XP</strong>}
   </div>
 }
 export function Recap({p,market:m,compact=false}:{p:Player;market:Market;compact?:boolean}){
+  const {t,money,percent,cards}=useLocale();
   const r=p.history?.at(-1);
   if(!r)return null;
   const delta=r.difference;
@@ -140,19 +148,19 @@ export function Recap({p,market:m,compact=false}:{p:Player;market:Market;compact
   return <div className="summary">
     {!compact && <div className="closing">
       {delta>0 && <Bits/>}
-      <small>Variation du capital</small>
+      <small>{t('Variation du capital')}</small>
       <strong className={delta<0?'down':'up'}>{delta>=0?'+':''}<Counter amount={delta} from={0}/></strong>
       <span>{money(p.values.at(-2)!)} → {money(p.values.at(-1)!)}</span>
     </div>}
     <div className="score-line"><b>{companies[r.asset].ticker} <span className={r.change>=0?'up':'down'}>{percent(r.change,1)}</span></b>
-      <span>{r.guess?r.streak?'Série ×'+r.streak+' · +'+r.bonus+' XP':'Prono manqué':'Sans prono'}</span></div>
+      <span>{r.guess?r.streak?t('Série ×{n}',{n:r.streak})+' · +'+r.bonus+' XP':t('Prono manqué'):t('Sans prono')}</span></div>
     {r.card && <div className="card-result"><CardIcon card={r.card} size={34}/><span><b>{cards[r.card].name}</b>
-      <small>{r.cardGain?'Bonus inclus dans le capital':r.card==='boost'?(!r.streak?'Pronostic manqué ou absent':'Aucun gain à doubler'):r.card==='guard'?'Aucune perte à couvrir':'Trio incomplet ou moins de deux hausses'}</small></span><b className="up">+{money(r.cardGain??0)}</b></div>}
+      <small>{r.cardGain?t('Bonus inclus dans le capital'):r.card==='boost'?(!r.streak?t('Pronostic manqué ou absent'):t('Aucun gain à doubler')):r.card==='guard'?t('Aucune perte à couvrir'):t('Trio incomplet ou moins de deux hausses')}</small></span><b className="up">+{money(r.cardGain??0)}</b></div>}
     {!compact && <div className="moves">
       {companies.map((c,i)=><div key={i}><span>{c.ticker}</span>
         <div><i className={change(m.charts[i])>=0?'up':'down'} style={{width:Math.min(100,Math.abs(change(m.charts[i]))*100/(r.day===DAYS?27:21))+'%'}}/></div>
         <b className={change(m.charts[i])>=0?'up':'down'}>{percent(change(m.charts[i]),1)}</b></div>)}
     </div>}
-    {!compact && <p>{move.n?companies[move.i].name+(move.n>0?' t’a rapporté ':' t’a coûté ')+money(Math.abs(move.n))+' sur cette séance.':'Tes liquidités sont restées à l’abri des variations.'}</p>}
+    {!compact && <p>{move.n?t(move.n>0?'{company} t’a rapporté {amount} sur cette séance.':'{company} t’a coûté {amount} sur cette séance.',{company:companies[move.i].name,amount:money(Math.abs(move.n))}):t('Tes liquidités sont restées à l’abri des variations.')}</p>}
   </div>
 }

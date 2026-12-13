@@ -32,4 +32,14 @@ jobs:
                           stream=True, timeout=150)
               from deploy.check_switch import check
               check(image)
+              auto.docker("tag",image,"marketbattle:mobile-ci")
           PY
+      - name: Tester les langues sur deux téléphones simulés dans Chrome
+        run: |
+          npm install --prefix "$RUNNER_TEMP/mobile" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
+          cp tests/mobile.mjs "$RUNNER_TEMP/mobile/"
+          id=$(docker run -d --rm -e DB_PATH=:memory: -e HOST=0.0.0.0 -p 127.0.0.1::3000 marketbattle:mobile-ci)
+          trap 'docker stop "$id" >/dev/null' EXIT
+          url="http://$(docker port "$id" 3000/tcp)/"
+          curl --retry 5 --retry-connrefused -fsS "${url}version.txt"
+          node "$RUNNER_TEMP/mobile/mobile.mjs" "$url"

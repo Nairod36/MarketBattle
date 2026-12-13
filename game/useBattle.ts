@@ -1,7 +1,7 @@
 import {closeSolo,soloGame,unlocked,victory,type Solo} from './circuit';
 import {DeskLife} from './ambience';
 import {useCallback,useEffect,useRef,useState} from 'react';
-import {start,apply,closeDay,DAYS,ROUND,START,count,value,xp,urgency,companies,cards,type Card,type Game,type Action} from './engine';
+import {start,apply,closeDay,DAYS,ROUND,START,count,value,xp,urgency,type Order,type Card,type Game,type Action} from './engine';
 import type {Message,Session,Snapshot} from './rooms';
 
 export type Mode='solo'|'local'|'online';
@@ -13,6 +13,7 @@ type Save={
 function fresh():Save {
   return {solo:soloGame(0,true),local:null,seat:0,cover:false,lifetime:0,played:0,best:0,wins:0,earned:0,audio:false,scored:[]};
 }
+type Reward={stamp:number;xp:number} & ({card:Card;day:number}|{card?:never;order:Order});
 type Link={session:Session;view:Snapshot};
 export type Modal='league'|'cards'|'rules'|'trade'|'profile'|'quests'|'duel'|'news'|'settings'|'skip'|'reset'|'scene'|'orders'|'leave'|'recap'|null;
 const key='marketbattle-v1';
@@ -51,7 +52,7 @@ export function useBattle(){
   const [link,setLink]=useState<Link|null>(null);
   const [modal,show]=useState<Modal>(null);
   const [notice,say]=useState('');
-  const [reward,celebrate]=useState<{stamp:number;card?:Card;xp:number;title:string;label:string}|null>(null);
+  const [reward,celebrate]=useState<Reward|null>(null);
   const [visit,callMia]=useState(0);
   const [problem,report]=useState('');
   const [busy,lock]=useState(false);
@@ -240,7 +241,7 @@ export function useBattle(){
         desk.cue('notes');
         sound([392,587,784,1175]);haptic([18,36,30]);
         say('');
-        celebrate({stamp:Date.now(),card:action.card,title:cards[action.card].name+' activé',xp:0,label:'Effet à la clôture du jour '+day});
+        celebrate({stamp:Date.now(),card:action.card,xp:0,day});
       } else if(action.kind==='guess'){
         desk.cue('mouse');haptic();sound([494,740]);
         say('Pronostic validé · Résultat à la clôture');
@@ -252,8 +253,7 @@ export function useBattle(){
         sound(extra?[523,659,784,1046]:[587,880]);
         haptic(extra?[20,55,28]:16);
         say('');
-        const title=extra>=50?'Quête accomplie !':extra?'Urgence réussie !':o.side==='buy'?'Achat confirmé':'Vente confirmée';
-        celebrate({stamp:Date.now(),title,xp:extra,label:(o.side==='buy'?'Achat':'Vente')+' · '+o.qty+' '+companies[o.asset].ticker});
+        celebrate({stamp:Date.now(),xp:extra,order:o});
       }
     } catch(e) {say(e instanceof Error && e.name==='Error'?e.message:'Connexion perdue. Vérifie tes positions.');}
     finally{lock(false);}
