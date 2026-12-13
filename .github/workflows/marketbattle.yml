@@ -41,5 +41,6 @@ jobs:
           id=$(docker run -d --rm -e DB_PATH=:memory: -e HOST=0.0.0.0 -p 127.0.0.1::3000 marketbattle:mobile-ci)
           trap 'docker stop "$id" >/dev/null' EXIT
           url="http://$(docker port "$id" 3000/tcp)/"
-          curl --retry 5 --retry-connrefused -fsS "${url}version.txt"
+          revision=$(curl --retry 8 --retry-delay 1 --retry-all-errors --max-time 3 -fsS "${url}version.txt")
+          test "$revision" = "$GITHUB_SHA"
           node "$RUNNER_TEMP/mobile/mobile.mjs" "$url"
