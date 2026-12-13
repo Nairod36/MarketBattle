@@ -1,0 +1,33 @@
+name: MarketBattle · Vérifier la version VPS
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tester la sélection de version et le retour arrière
+        run: python3 -B -m unittest deploy.test_auto
+      - name: Construire et tester le jeu dans Docker
+        run: |
+          python3 -B - <<'PY'
+          import os, tempfile
+          from pathlib import Path
+          from deploy import auto
+          with tempfile.TemporaryDirectory() as folder:
+              auto.BASE = Path(folder)
+              auto.build(os.environ["GITHUB_SHA"])
+              config = auto.BASE / "Caddyfile"
+              config.write_text(auto.caddyfile("example.duckdns.org", "blue"))
+              auto.docker("run", "--rm", "--network", "none", "--entrypoint", "caddy",
+                          "-v", str(config)+":/etc/mb/Caddyfile:ro", "caddy:2-alpine",
+                          "validate", "--config", auto.CONFIG, "--adapter", "caddyfile",
+                          stream=True, timeout=150)
+          PY
