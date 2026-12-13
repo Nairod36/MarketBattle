@@ -31,6 +31,33 @@ En solo comme en duel, touche **Cartes** puis sélectionne et confirme ton choix
 
 Au jour 2, une seconde nouvelle apparaît dans le flash de Mia. Repère la mention **Écho** dans le marché et touche le titre concerné. La nouvelle principale déplace la variation de 9 points, l’écho de 7 points, à la hausse ou à la baisse. La variation aléatoire propre à chaque titre est comprise entre −12 et +12 points. En finale, l’intervalle passe à ±18 points. La fiche d’ordre affiche l’impact possible sur les titres que tu détiendrais après l’opération, hors cartes.
 
+## Bêta sur une seconde IPv4 avec Docker
+
+Pour un VPS Linux dont le site principal utilise déjà les ports 80 et 443, `deploy/ipvlan.sh` place le jeu dans un réseau IPvlan L2 dédié. Le serveur de jeu et son proxy HTTPS partagent ce réseau. Aucun port n’est publié sur l’IP principale. Le script laisse les autres conteneurs, les routes de l’hôte, le pare-feu et la configuration réseau du serveur en place.
+
+Ce mode suppose une IP supplémentaire réservée par l’hébergeur, disponible sur la même interface Ethernet et avec la même adresse MAC que l’IP principale. Il attend `eth0`, un réseau /24 et la passerelle en .1. L’adresse supplémentaire doit être inactive sur l’hôte. N’active pas un alias pour cette adresse tant que le conteneur tourne. Si l’hébergeur impose une MAC distincte, un autre routage ou du NAT, cette procédure ne convient pas.
+
+Dans DuckDNS, règle l’enregistrement A sur l’IP supplémentaire uniquement, sans adresse IPv6. Le domaine doit être accessible de l’extérieur sur les ports TCP 80 et 443 de cette IP. Caddy demande un certificat public pour le nom fourni. Le jeu devient accessible aux personnes connaissant son adresse. Pour une bêta restreinte, prévois un contrôle d’accès adapté.
+
+Depuis une copie du dépôt, remplace les exemples ci-dessous. La première ligne contrôle la configuration en lecture seule. La seconde installe la bêta et vérifie le jeu, un salon et le certificat. Utilise Docker en local avec les autorisations nécessaires.
+
+```bash
+bash deploy/ipvlan.sh --check 192.0.2.22 exemple.duckdns.org
+bash deploy/ipvlan.sh 192.0.2.22 exemple.duckdns.org
+```
+
+Teste ensuite sur un téléphone en données mobiles. Le mode IPvlan isole l’hôte. Un test depuis le VPS vers l’adresse du jeu peut donc échouer. En cas de problème de certificat, examine `docker logs --tail 25 marketbattle-https`. Sans argument de domaine, le script effectue un essai HTTP sur l’IP seule.
+
+Les conteneurs restent lancés quand tu quittes SSH. Aucun redémarrage automatique n’est activé, car un alias configuré sur l’hôte peut reprendre l’adresse lors d’un redémarrage. La base des salons est temporaire et la progression solo reste sur les appareils. Pour retirer cette bêta, vérifie les noms avec `docker ps -a`, puis retire exclusivement ses ressources. Omettre la première ligne pour une installation HTTP.
+
+```bash
+docker container rm -f marketbattle-https
+docker container rm -f marketbattle-beta
+docker network rm marketbattle-edge
+```
+
+Le volume `marketbattle-caddy-data` conserve les certificats pour une nouvelle installation du même domaine.
+
 ## Sur un VPS Linux avec systemd
 
 Le script de première installation utilise uniquement une IPv4 locale explicite. Vérifie d’abord la disponibilité du port sur l’IP réservée au jeu. Exécute ces commandes à la racine du dépôt en remplaçant l’adresse d’exemple. Le deuxième appel nécessite les droits root.

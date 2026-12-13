@@ -1,0 +1,15 @@
+*
+!package.json
+!server.mjs
+!game/
+game/*
+!game/engine.ts
+!game/rooms.ts
+!local/
+local/*
+!local/db.mjs
+!drizzle/
+drizzle/*
+!drizzle/0000_rooms.sql
+!web/
+!licenses/
