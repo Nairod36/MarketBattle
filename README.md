@@ -9,7 +9,7 @@ Aucun cours réel, achat intégré ou retrait d’argent.
 
 ## Jouer immédiatement
 
-Décompresse l’archive et ouvre **Jouer.html** dans un navigateur récent qui autorise JavaScript. Ce fichier autonome inclut le jeu, les images et les polices. Le mode solo et le duel sur un seul écran fonctionnent sans serveur. Certains aperçus de fichiers mobiles bloquent les scripts. Dans ce cas, utilise la version servie par ordinateur.
+Après extraction, ouvre **Jouer.html** dans un navigateur récent. Garde le dossier web à côté du lanceur. Pour obtenir une version en un seul fichier à partager, lance `node standalone.mjs` avec Node.js 24. Le fichier **MarketBattle-hors-ligne.html** regroupe le jeu, les images et les polices. Le mode solo et le duel sur un seul écran fonctionnent sans serveur. Certains aperçus de fichiers mobiles bloquent les scripts. Dans ce cas, utilise la version servie par ordinateur.
 
 ## À deux sur le même Wi-Fi
 
@@ -23,9 +23,13 @@ La commande `node server.mjs` réserve le serveur à l’ordinateur. L’adresse
 
 ## Faire ses premiers pas
 
-Lis le flash de Mia et touche une entreprise. Choisis une quantité puis confirme l’ordre. Les actions détenues sont visibles sous **Positions**. La valeur totale comprend les titres encore en portefeuille. Le cours évolue à la clôture de chaque journée, avec un effet lié à la nouvelle et une variation aléatoire.
+Mia entre dans le bureau pour te présenter les nouvelles. Touche le bouton de rediffusion pour revoir son arrivée. À chaque séance, choisis **Hausse** ou **Baisse** pour le titre annoncé. Le premier pronostic juste rapporte 15 XP, le deuxième de suite 30 XP et les suivants 45 XP. Un pronostic est gratuit, définitif et indépendant des ordres.
 
-Tu disposes de trois ordres par jour. Un ordre peut inclure plusieurs actions de la même entreprise. Les quêtes valent 50 XP et les défis des jours 2 et 4 rapportent 30 XP en cas de réussite dans les 30 secondes. L’expérience fait progresser le niveau sans modifier le classement.
+Touche une entreprise. Choisis une quantité puis confirme l’ordre. Les actions détenues sont visibles sous **Positions**. La valeur totale comprend les titres encore en portefeuille. Le cours évolue à la clôture de chaque journée, avec un effet lié à la nouvelle et une variation aléatoire.
+
+Tu disposes de trois ordres par jour. Un ordre peut inclure plusieurs actions de la même entreprise. La barre en bas de l’écran garde l’objectif à portée du pouce. La clôture décompose les gains, les pertes et les séries. Les réglages permettent de réduire les animations et de couper les sons ou les vibrations disponibles.
+
+Les quêtes valent 50 XP et les défis des jours 2 et 4 rapportent 30 XP en cas de réussite dans les 30 secondes. L’expérience fait progresser le niveau sans modifier le classement.
 
 En duel sur un seul écran, chacun joue à tour de rôle derrière un écran de transition. Pour une stratégie confidentielle, privilégie les deux appareils. Les journées en ligne durent au maximum 90 secondes et se terminent dès la validation des deux joueurs. Un joueur déconnecté conserve ses titres jusqu’à la clôture. Réouvre le même onglet pour reprendre la session. Les salons expirent après 30 minutes sans écriture.
 
@@ -36,7 +40,7 @@ Le dossier contient les sources et une version compilée prête à servir. Pour 
 - `game/engine.ts` calcule les cours et les soldes en centimes.
 - `game/rooms.ts` valide les ordres et les transitions. La version du salon protège les écritures simultanées.
 - `local/db.mjs` et `drizzle/0000_rooms.sql` initialisent la base SQLite locale au premier lancement.
-- `game/Battle.tsx`, `game/Panels.tsx`, `game/Art.tsx` et `game/style.css` composent l’interface React.
+- `game/Battle.tsx`, `game/Panels.tsx`, `game/Art.tsx`, `game/Studio.tsx` et `game/style.css` composent l’interface React.
 - `game/useBattle.ts` relie les modes de jeu, la progression locale et l’API.
 - `public/` contient les ressources originales, le manifeste et les polices. Les licences sont incluses dans `licenses/` et `public/fonts/`.
 

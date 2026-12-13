@@ -1,0 +1,158 @@
+import {useEffect,useId,useState,type CSSProperties} from 'react';
+import {Heart,Radio,TrendingDown,TrendingUp,Flame,Check,RotateCcw} from 'lucide-react';
+import {companies,bonusFor,urgency,change,type Market,type Player} from './engine';
+import type {BattleState} from './useBattle';
+import {Pixel} from './Art';
+import {money,percent} from './format';
+
+type Props={b:BattleState};
+const skyline=[[538,270],[601,90],[584,140],[803,277],[520,301],[1447,180],[1519,74],[1293,324],[1197,310],[1425,360],[995,367],[756,195]];
+// The screen, windows and headset are registered against the native 1672 × 941 plate.
+function City({market}:{market:Market}){
+  const clip='glass'+useId().replace(/:/g,'');
+  const series=market.charts[market.news.asset];
+  const high=Math.max(...series), low=Math.min(...series);
+  const y=(n:number)=>548-112*(n-low)/(high-low||1);
+  return <svg className="city" viewBox="0 0 1672 941" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <clipPath id={clip}><path d="M539 405L997 391L981 576L488 576L502 458L520 452L516 430Z"/></clipPath>
+    </defs>
+    <g className="shuttle">
+      <path fill="#432857" d="M-42 0h22v-6h10v-7H4v5h17v4h14v6H21v6h-46V4h-17z"/>
+      <path fill="#fbadc7" d="M-21 -6h15v-6h10v5h13v4h-38z"/>
+      <path stroke="#fff6ba" strokeWidth="4" d="M-46 2h12m51-3h12"/>
+      <path stroke="#ffbbba" opacity=".6" strokeWidth="3" d="M-122 3h70"/>
+    </g>
+    {skyline.map(([x,y],i)=><rect key={i} x={x} y={y} width={i%2?7:11} height={i%3?10:5} fill={i%2?'#fff3a3':'#82fffd'} className="window-light" style={{animationDelay:-i*.71+'s'}}/>)}
+    <g clipPath={'url(#'+clip+')'}>
+      <path fill="#192941" d="M480 384H1000V580H480Z"/>
+      <path stroke="#334468" strokeWidth="2" fill="none" d="M490 428L1000 417M490 465L1000 454M490 502L1000 491M490 539L1000 528M555 393L535 580M625 393L605 580M695 393L675 580M765 393L745 580M835 393L815 580M905 393L885 580M975 393L955 580"/>
+      <g key={market.day} className="draw-candles">
+        {series.slice(1).map((n,i)=>{
+          const x=506+465*i/(series.length-2),prev=y(series[i]),today=y(n),ink=n>=series[i]?'#5bffce':'#ff6885';
+          return <g key={i} fill={ink} stroke={ink}>
+            <path strokeWidth="3" d={'M'+x+' '+(Math.min(today,prev)-7)+'V'+(Math.max(today,prev)+8)}/>
+            <rect x={x-6} y={Math.min(today,prev)} width="12" height={Math.max(6,Math.abs(today-prev))}/>
+            <rect x={x-6} y={576-6-(i*7)%17} width="11" height="32" opacity=".65"/>
+          </g>
+        })}
+      </g>
+      <path stroke={change(series)>=0?'#54ffd3':'#ff7188'} className="live-line" opacity=".74" strokeDasharray="10 9" strokeWidth="3" d={'M500 '+y(series.at(-1)!)+'h500'}/>
+      <path className="scan" fill="#8ecff8" opacity=".12" d="M450 385h585v10H450z"/>
+    </g>
+    <ellipse className="glow" cx="460" cy="460" rx="20" ry="26" stroke="#7afff2" strokeWidth="5" fill="none" transform="rotate(13 460 460)"/>
+    <g className="key-lights" fill="#91ffe8">
+      {[649,690,806,828,838].map((x,i)=><rect key={x} x={x} y={i%2===0?739:755} width="14" height="7" style={{animationDelay:i*.27+'s'}}/>)}
+    </g>
+  </svg>
+}
+
+export function Studio({b}:Props){
+  const [pet,pat]=useState(0);
+  const [ready,setReady]=useState(false);
+  const [lastCall,remind]=useState(false);
+  const [arrived,arrive]=useState(false);
+  const urgent=urgency(b.market)&&!b.me.rush.includes(b.day)&&b.rushLeft>0;
+  const asset=b.market.news.asset;
+  useEffect(()=>{
+    if(urgent && b.rushLeft<=10 && !lastCall)remind(true);
+  },[b.rushLeft,urgent,lastCall]);
+  const visit=b.visit+'-'+lastCall;
+  useEffect(()=>{
+    if(!ready)return;
+    arrive(false);
+    const t=setTimeout(()=>arrive(true),920);
+    return ()=>clearTimeout(t);
+  },[visit,ready]);
+  return <>
+    <img className="room" src="./room.webp" alt="Ton bureau de trading au-dessus de la ville. Mia arrive avec sa tablette."/>
+    <City market={b.market}/>
+    <div className="sunshine"/>
+    <img src="./mia.webp" className="atlas" alt="" onLoad={()=>setReady(true)}
+      ref={img=>{if(img?.complete && img.naturalWidth && !ready)setReady(true)}}/>
+    {ready && <div key={visit} className={'visitor '+(urgent?'alerting':'')}>
+      <button className="walk" aria-label="Écouter Mia" onClick={()=>b.show('news')}>
+        <span className="sprite-mia"/>
+        <span className="speech">{urgent?'!':<Radio size={20}/>}</span>
+      </button>
+    </div>}
+    {ready && <span className={'broadcast '+(arrived?'in':'')} key={'call'+visit}>
+      {urgent? 'URGENT':companies[asset].ticker}
+    </span>}
+    <button className="pet" aria-label="Caresser le chat" onClick={()=>{
+      pat(n=>n+1);b.haptic(12);b.sound([784,1046,1318]);
+    }}>{pet>0 && <span key={pet}><Heart fill="currentColor" size={20}/></span>}</button>
+  </>;
+}
+
+export function Forecast({b}:Props){
+  const p=b.me, next=bonusFor((b.lastReport?.streak??0)+1);
+  return <div className="forecast">
+    <span className="bet-title">{b.lastReport?.streak?<Flame size={17}/>:null}{companies[b.market.news.asset].ticker} <span>· +{next} XP</span></span>
+    {p.guess?<span className={'picked '+(p.guess==='up'?'up':'down')}><Check size={16}/> {p.guess==='up'?'Hausse':'Baisse'} prédite</span>:
+      <div className="choices" role="group" aria-label="Pronostic du jour">
+        <button disabled={p.ready||b.busy} className="up" onClick={()=>b.act({kind:'guess',direction:'up'})}><TrendingUp size={17}/>Hausse</button>
+        <button disabled={p.ready||b.busy} className="down" onClick={()=>b.act({kind:'guess',direction:'down'})}><TrendingDown size={17}/>Baisse</button>
+      </div>}
+    <button className="replay" aria-label="Rejouer l’arrivée de Mia" onClick={()=>{b.recall();b.haptic(8)}}><RotateCcw size={17}/></button>
+  </div>
+}
+
+export function Counter({amount,from,ratio=false}:{amount:number;from?:number;ratio?:boolean}){
+  const [number,set]=useState(from??amount);
+  useEffect(()=>{
+    if(number===amount || window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('still')){
+      set(amount);return;
+    }
+    const start=performance.now();
+    let frame:number;
+    function spin(now:number){
+      const progress=Math.min(1,Math.max(0,now-start)/540);
+      set(progress===1?amount:number+(amount-number)*(1-(1-progress)**3));
+      if(progress<1)frame=requestAnimationFrame(spin);
+    }
+    frame=requestAnimationFrame(spin);
+    return ()=>cancelAnimationFrame(frame);
+  },[amount]);
+  return <>{ratio?percent(number):money(Math.round(number))}</>;
+}
+
+export function Bits(){
+  return <span className="bits" aria-hidden="true">{Array.from({length:22},(_,i)=>{
+    const a=(i/22)*Math.PI*2;
+    return <i key={i} style={{'--x':Math.cos(a)*(64+i%3*34)+'px','--y':Math.sin(a)*(70+i%4*20)+'px',
+      '--spin':i*43+'deg',animationDelay:i%5*.04+'s'} as CSSProperties}/>;
+  })}</span>;
+}
+export function Receipt({b}:Props){
+  const r=b.reward;
+  if(!r || !b.active || b.modal)return null;
+  return <div className="receipt" key={r.stamp} role="status">
+    {!!r.xp && <Bits/>}
+    <Pixel name={r.xp?'trophy':'coin'} size={36}/>
+    <div><b>{r.title}</b><small>{r.label}</small></div>
+    {!!r.xp && <strong>+{r.xp} XP</strong>}
+  </div>
+}
+export function Recap({p,market:m,compact=false}:{p:Player;market:Market;compact?:boolean}){
+  const r=p.history?.at(-1);
+  if(!r)return null;
+  const delta=r.difference;
+  const move=r.moves.map((n,i)=>({n,i})).sort((a,b)=>Math.abs(b.n)-Math.abs(a.n))[0];
+  return <div className="summary">
+    {!compact && <div className="closing">
+      {delta>0 && <Bits/>}
+      <small>Variation du capital</small>
+      <strong className={delta<0?'down':'up'}>{delta>=0?'+':''}<Counter amount={delta} from={0}/></strong>
+      <span>{money(p.values.at(-2)!)} → {money(p.values.at(-1)!)}</span>
+    </div>}
+    <div className="score-line"><b>{companies[r.asset].ticker} <span className={r.change>=0?'up':'down'}>{percent(r.change,1)}</span></b>
+      <span>{r.guess?r.streak?'Série ×'+r.streak+' · +'+r.bonus+' XP':'Prono manqué':'Sans prono'}</span></div>
+    {!compact && <div className="moves">
+      {companies.map((c,i)=><div key={i}><span>{c.ticker}</span>
+        <div><i className={change(m.charts[i])>=0?'up':'down'} style={{width:Math.min(100,Math.abs(change(m.charts[i]))*4.76)+'%'}}/></div>
+        <b className={change(m.charts[i])>=0?'up':'down'}>{percent(change(m.charts[i]),1)}</b></div>)}
+    </div>}
+    {!compact && <p>{move.n?companies[move.i].name+(move.n>0?' t’a rapporté ':' t’a coûté ')+money(Math.abs(move.n))+' sur cette séance.':'Tes liquidités sont restées à l’abri des variations.'}</p>}
+  </div>
+}
