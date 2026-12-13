@@ -58,6 +58,28 @@ docker network rm marketbattle-edge
 
 Le volume `marketbattle-caddy-data` conserve les certificats pour une nouvelle installation du même domaine.
 
+## Mises à jour automatiques de la bêta HTTPS
+
+Sur le VPS où la bêta IPvlan HTTPS fonctionne déjà, exécute une seule fois `sudo /usr/bin/python3 -I deploy/auto.py install` depuis une copie vérifiée du projet. Cette commande installe un service et un minuteur systemd locaux. Elle requiert Python 3.8 ou plus récent, Docker, curl et systemd. Elle vérifie le certificat, l’adresse dédiée, le volume TLS et le rattachement du proxy au conteneur initial. La première migration peut interrompre brièvement MarketBattle pendant la copie des salons et le remplacement du proxy. Elle ne modifie ni les interfaces, ni les ports de l’hôte, ni les services d’un autre site.
+
+Le VPS suit uniquement la branche publique `main` de `Nairod36/MarketBattle`. Il vérifie son identifiant toutes les 30 secondes avec Git ou toutes les deux minutes via l’API publique si Git est absent. Aucun secret SSH, jeton GitHub ou port de gestion supplémentaire n’est nécessaire. Des pushs rapprochés sont regroupés pour déployer le dernier état. Une compilation déjà dépassée est écartée avant la bascule.
+
+À chaque changement, le service télécharge le commit précis, reconstruit le client avec `npm ci` et `npm run build`, lance les tests et essaie l’image hors réseau. Il ouvre la nouvelle version sur un deuxième port interne et vérifie son identifiant ainsi que la création d’un salon. Caddy change de destination après ces contrôles. Le service vérifie ensuite la version derrière HTTPS et rétablit la précédente si ce contrôle échoue. Un commit en échec est réessayé après dix minutes. Un nouveau commit est traité dès la vérification suivante. Les onglets de jeu déjà ouverts ne sont pas rechargés de force.
+
+Les salons passent du stockage temporaire à un volume Docker nommé `marketbattle-rooms`. Les deux versions utilisent les mêmes données. Conserve les changements de schéma SQLite compatibles avec la version précédente. Le retour arrière s’applique au code, sans restaurer une ancienne base. L’accès en écriture à `main` permet de publier du code sur le jeu. Le programme de déploiement privilégié reste fixé dans `/opt/marketbattle-auto` et ne se remplace pas lui-même au fil des pushs.
+
+Pour vérifier la version, ouvre `/version.txt` sur le domaine du jeu. Pour contrôler le déploiement sur le VPS, utilise les commandes suivantes.
+
+```bash
+systemctl status marketbattle-update.timer --no-pager
+journalctl -u marketbattle-update.service -n 40 --no-pager
+systemctl start marketbattle-update.service
+```
+
+Pour suspendre les déploiements en conservant la partie en ligne, utilise `sudo systemctl disable --now marketbattle-update.timer`. Pour les reprendre, utilise `sudo systemctl enable --now marketbattle-update.timer`. Une opération déjà engagée se termine normalement.
+
+**Après migration**, conserve les conteneurs d’origine. `marketbattle-beta` détient toujours le réseau IPvlan. `marketbattle-https` reste arrêté et conserve la configuration initiale. Le nouveau proxy est `marketbattle-router`. Les conteneurs `marketbattle-blue` et `marketbattle-green` alternent. Le minuteur ne réactive pas l’adresse après un redémarrage de l’hôte. Si un alias reprend l’IP, le service s’arrête avant d’agir. Le lancement automatique du réseau au démarrage du VPS reste une opération distincte.
+
 ## Sur un VPS Linux avec systemd
 
 Le script de première installation utilise uniquement une IPv4 locale explicite. Vérifie d’abord la disponibilité du port sur l’IP réservée au jeu. Exécute ces commandes à la racine du dépôt en remplaçant l’adresse d’exemple. Le deuxième appel nécessite les droits root.
