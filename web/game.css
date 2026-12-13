@@ -363,9 +363,7 @@ p{line-height:1.55;color:#c2c2da}
 .day-4 .room{filter:hue-rotate(25deg) saturate(1.2)}
 .day-5 .room{filter:brightness(.82) saturate(1.3)}
 .shuttle{animation:commute 16s linear infinite;transform:translate(766px,112px)}
-.window-light,.glow,.key-lights rect{animation:twinkle 3s steps(2,end) infinite}
-.key-lights rect{animation-duration:1.05s}
-.glow{filter:drop-shadow(0 0 11px #5bfff8);animation-duration:1.9s}
+.window-light{animation:twinkle 3s steps(2,end) infinite}
 .scan{animation:scan 3.8s linear infinite}
 .live-line{animation:live 2s linear infinite}
 .draw-candles{animation:reveal-bars 1.2s steps(20,end) both}
@@ -384,7 +382,6 @@ p{line-height:1.55;color:#c2c2da}
 .alerting .speech{background:#ff647d;color:white}
 .broadcast{position:absolute;top:12%;right:22%;font:700 .8rem Space;letter-spacing:.04em;background:#341934d9;border:1px solid #ffc3e699;color:#ffd7ee;padding:4px 8px;border-radius:7px;pointer-events:none;opacity:0}
 .broadcast.in{animation:signal 3.2s ease-out}
-.pet{position:absolute;left:61%;bottom:12%;width:11%;height:18%;min-width:40px;min-height:40px;z-index:1}
 .pet span{position:absolute;top:-12%;color:#ff88b8;filter:drop-shadow(0 2px 0 #341934);animation:love 1.15s ease-out forwards}
 .scene-top{pointer-events:none;z-index:3}
 .scene-top>*{pointer-events:auto}
@@ -547,3 +544,14 @@ p{line-height:1.55;color:#c2c2da}
  .controls{font-size:.81rem}
 }
 @keyframes urgent-pulse{to{box-shadow:0 0 12px #ff63757a}}
+
+.actors,.still-office{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;z-index:1;pointer-events:none}
+.actors{image-rendering:pixelated}
+.still-office{background:url(./desk.webp) center/cover}
+.scene .desk-hit,.scene .desk-hit:active:not(:disabled){
+ position:absolute;transform:translate(-50%,-50%);touch-action:manipulation;
+ z-index:2;border-radius:10px;background:none;box-shadow:none;min-width:0;
+}
+.desk-hit:disabled{pointer-events:none;visibility:hidden}
+.still .desk-hit:not(.pet){display:none}
+@media(prefers-reduced-motion:reduce){.desk-hit:not(.pet){display:none}}

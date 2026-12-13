@@ -11,6 +11,12 @@ Aucun cours réel, achat intégré ou retrait d’argent.
 
 Après extraction, ouvre **Jouer.html** dans un navigateur récent. Garde le dossier web à côté du lanceur. Pour obtenir une version en un seul fichier à partager, lance `node standalone.mjs` avec Node.js 24. Le fichier **MarketBattle-hors-ligne.html** regroupe le jeu, les images et les polices. Le mode solo et le duel sur un seul écran fonctionnent sans serveur. Certains aperçus de fichiers mobiles bloquent les scripts. Dans ce cas, utilise la version servie par ordinateur.
 
+## Le bureau animé
+
+Le trader surveille son écran, tape sur le clavier, manipule la souris et se tourne vers son carnet. Touche l’un de ces trois objets pour lui proposer un geste. Un ordre déclenche une saisie au clavier et un pronostic un mouvement de souris. Le chat s’étire, quitte la table et revient quelques secondes plus tard. Une caresse retarde son départ.
+
+La vue agrandie conserve la même animation. Celle-ci s’interrompt quand le bureau sort de l’écran ou que l’onglet est masqué. Les chronomètres des duels et des urgences continuent. Pour figer les personnages, choisis les animations réduites dans les paramètres ou sur ton appareil.
+
 ## À deux sur le même Wi-Fi
 
 1. Utilise un ordinateur équipé de Node.js 24 ou plus récent. Aucune installation de paquets n’est nécessaire pour jouer.
@@ -41,6 +47,7 @@ Le dossier contient les sources et une version compilée prête à servir. Pour 
 - `game/rooms.ts` valide les ordres et les transitions. La version du salon protège les écritures simultanées.
 - `local/db.mjs` et `drizzle/0000_rooms.sql` initialisent la base SQLite locale au premier lancement.
 - `game/Battle.tsx`, `game/Panels.tsx`, `game/Art.tsx`, `game/Studio.tsx` et `game/style.css` composent l’interface React.
+- `game/ambience.ts` orchestre les gestes et les déplacements. `game/paintDesk.ts` dessine les personnages et les accessoires. `game/DeskActors.tsx` relie la scène aux commandes tactiles.
 - `game/useBattle.ts` relie les modes de jeu, la progression locale et l’API.
 - `public/` contient les ressources originales, le manifeste et les polices. Les licences sont incluses dans `licenses/` et `public/fonts/`.
 

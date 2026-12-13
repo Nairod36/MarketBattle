@@ -1,5 +1,6 @@
 import {useEffect,useId,useState,type CSSProperties} from 'react';
-import {Heart,Radio,TrendingDown,TrendingUp,Flame,Check,RotateCcw} from 'lucide-react';
+import {DeskActors} from './DeskActors';
+import {Radio,TrendingDown,TrendingUp,Flame,Check,RotateCcw} from 'lucide-react';
 import {companies,bonusFor,urgency,change,type Market,type Player} from './engine';
 import type {BattleState} from './useBattle';
 import {Pixel} from './Art';
@@ -15,7 +16,7 @@ function City({market}:{market:Market}){
   const y=(n:number)=>548-112*(n-low)/(high-low||1);
   return <svg className="city" viewBox="0 0 1672 941" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <defs>
-      <clipPath id={clip}><path d="M539 405L997 391L981 576L488 576L502 458L520 452L516 430Z"/></clipPath>
+      <clipPath id={clip}><path d="M467 408L997 391L981 576L454 576Z"/></clipPath>
     </defs>
     <g className="shuttle">
       <path fill="#432857" d="M-42 0h22v-6h10v-7H4v5h17v4h14v6H21v6h-46V4h-17z"/>
@@ -25,11 +26,11 @@ function City({market}:{market:Market}){
     </g>
     {skyline.map(([x,y],i)=><rect key={i} x={x} y={y} width={i%2?7:11} height={i%3?10:5} fill={i%2?'#fff3a3':'#82fffd'} className="window-light" style={{animationDelay:-i*.71+'s'}}/>)}
     <g clipPath={'url(#'+clip+')'}>
-      <path fill="#192941" d="M480 384H1000V580H480Z"/>
+      <path fill="#192941" d="M450 384H1000V580H450Z"/>
       <path stroke="#334468" strokeWidth="2" fill="none" d="M490 428L1000 417M490 465L1000 454M490 502L1000 491M490 539L1000 528M555 393L535 580M625 393L605 580M695 393L675 580M765 393L745 580M835 393L815 580M905 393L885 580M975 393L955 580"/>
       <g key={market.day} className="draw-candles">
         {series.slice(1).map((n,i)=>{
-          const x=506+465*i/(series.length-2),prev=y(series[i]),today=y(n),ink=n>=series[i]?'#5bffce':'#ff6885';
+          const x=473+498*i/(series.length-2),prev=y(series[i]),today=y(n),ink=n>=series[i]?'#5bffce':'#ff6885';
           return <g key={i} fill={ink} stroke={ink}>
             <path strokeWidth="3" d={'M'+x+' '+(Math.min(today,prev)-7)+'V'+(Math.max(today,prev)+8)}/>
             <rect x={x-6} y={Math.min(today,prev)} width="12" height={Math.max(6,Math.abs(today-prev))}/>
@@ -40,15 +41,10 @@ function City({market}:{market:Market}){
       <path stroke={change(series)>=0?'#54ffd3':'#ff7188'} className="live-line" opacity=".74" strokeDasharray="10 9" strokeWidth="3" d={'M500 '+y(series.at(-1)!)+'h500'}/>
       <path className="scan" fill="#8ecff8" opacity=".12" d="M450 385h585v10H450z"/>
     </g>
-    <ellipse className="glow" cx="460" cy="460" rx="20" ry="26" stroke="#7afff2" strokeWidth="5" fill="none" transform="rotate(13 460 460)"/>
-    <g className="key-lights" fill="#91ffe8">
-      {[649,690,806,828,838].map((x,i)=><rect key={x} x={x} y={i%2===0?739:755} width="14" height="7" style={{animationDelay:i*.27+'s'}}/>)}
-    </g>
   </svg>
 }
 
-export function Studio({b}:Props){
-  const [pet,pat]=useState(0);
+export function Studio({b,expanded=false}:Props & {expanded?:boolean}){
   const [ready,setReady]=useState(false);
   const [lastCall,remind]=useState(false);
   const [arrived,arrive]=useState(false);
@@ -65,7 +61,7 @@ export function Studio({b}:Props){
     return ()=>clearTimeout(t);
   },[visit,ready]);
   return <>
-    <img className="room" src="./room.webp" alt="Ton bureau de trading au-dessus de la ville. Mia arrive avec sa tablette."/>
+    <img className="room" src="./room.webp" alt="Le trader consulte son carnet, tape au clavier et utilise la souris. Le chat va et vient. Mia apporte les nouvelles."/>
     <City market={b.market}/>
     <div className="sunshine"/>
     <img src="./mia.webp" className="atlas" alt="" onLoad={()=>setReady(true)}
@@ -79,9 +75,7 @@ export function Studio({b}:Props){
     {ready && <span className={'broadcast '+(arrived?'in':'')} key={'call'+visit}>
       {urgent? 'URGENT':companies[asset].ticker}
     </span>}
-    <button className="pet" aria-label="Caresser le chat" onClick={()=>{
-      pat(n=>n+1);b.haptic(12);b.sound([784,1046,1318]);
-    }}>{pet>0 && <span key={pet}><Heart fill="currentColor" size={20}/></span>}</button>
+    <DeskActors b={b} expanded={expanded}/>
   </>;
 }
 

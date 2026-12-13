@@ -1,3 +1,4 @@
+import {DeskLife} from './ambience';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {start,apply,closeDay,DAYS,ROUND,START,count,value,xp,urgency,companies,type Game,type Action} from './engine';
 import type {Message,Session,Snapshot} from './rooms';
@@ -43,6 +44,7 @@ async function call(body:Message):Promise<{token?:string;view:Snapshot}>{
   return data;
 }
 export function useBattle(){
+  const [desk]=useState(()=>new DeskLife());
   const [save,update]=useState<Save>(fresh);
   const [mode,switchMode]=useState<Mode>('solo');
   const [link,setLink]=useState<Link|null>(null);
@@ -223,10 +225,11 @@ export function useBattle(){
         const profit=player.history?.at(-1)?.difference??0;
         sound(profit<0?[440,370,294]:[392,523,659]);haptic([22,45,25]);positions(false);say('');
       } else if(action.kind==='guess'){
-        haptic();sound([494,740]);
+        desk.cue('mouse');haptic();sound([494,740]);
         say('Pronostic validé · Résultat à la clôture');
       }
       else{
+        desk.cue('type');
         const {order:o}=action;
         const extra=xp(player)-xp(me);
         sound(extra?[523,659,784,1046]:[587,880]);
@@ -240,7 +243,7 @@ export function useBattle(){
   }
   const endDay=()=>count(me,day)===0?show('skip'):act({kind:'end'});
   const totalXP=save.lifetime+(finished?0:xp(me));
-  return {active,review,nextSession,lastReport,visit,recall:()=>callMia(n=>n+1),reward,sound,haptic,
+  return {desk,active,review,nextSession,lastReport,visit,recall:()=>callMia(n=>n+1),reward,sound,haptic,
     save,patch,mode,go,link,modal,show,notice,say,problem,report,busy,online,local,game,market,seat,me,day,finished,other,
     handoff,waiting,rushLeft,seconds,totalXP,loaded,id,tab,positions,inspect,pass,reset,connect,unlink,act,endDay,
     toggleSound:()=>{if(!save.audio)chime([440,660]);patch({audio:!save.audio});}};

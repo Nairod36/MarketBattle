@@ -176,7 +176,7 @@ export function Panels({b}:{b:B}){
   }
   const news=m.news, company=companies[news.asset];
   return <Sheet key={key} title={titles[key]} close={close} wide={key==='scene'}>
-    {key==='scene' && <div className={'scene panorama day-'+day}><Studio b={b}/></div>}
+    {key==='scene' && <div className={'scene panorama day-'+day}><Studio b={b} expanded/></div>}
     {key==='recap' && <Recap p={me} market={m}/>}
     {key==='trade' && <Trade b={b}/>}
     {key==='duel' && <Duel b={b}/>}

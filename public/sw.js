@@ -1,9 +1,9 @@
 // Do not store requests or replies from the duel server.
-const cacheName='marketbattle-v2';
+const cacheName='marketbattle-v3';
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
     const cache=await caches.open(cacheName);
-    await cache.addAll(['/desk.webp','/mia.webp','/room.webp','/manifest.webmanifest','/icon-192.png','/icon-512.png',
+    await cache.addAll(['/desk.webp','/mia.webp','/room.webp','/trader.webp','/manifest.webmanifest','/icon-192.png','/icon-512.png',
       '/fonts/DMSans_400Regular.woff','/fonts/DMSans_700Bold.woff',
       '/fonts/SpaceGrotesk_700Bold.woff','/fonts/Montserrat_700Bold_Italic.woff']);
     await self.skipWaiting();
