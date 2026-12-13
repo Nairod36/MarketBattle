@@ -105,8 +105,8 @@ export function pose(life:DeskLife){
   const looking=action==='notes'?pulse(t,d,.48,.47):reach*.24;
   const flip=action==='notes'?clamp((t-1.02)/.8):0;
   const click=grip*Math.max(0,1-Math.abs(t-.95)*12,1-Math.abs(t-1.79)*12);
-  const dx=grip*(15*wave((t-.5)*.69)+6*wave(t*1.26));
-  const dy=grip*(9*wave(t*.9)+4*wave(t*1.41));
+  const dx=grip*(12*wave((t-.5)*.69)+5*wave(t*1.26));
+  const dy=grip*(7*wave(t*.9)+3*wave(t*1.41));
   const breathing=wave(time*.29);
   const tap=typing*Math.max(0,wave(t*5.25));
   return {
@@ -115,11 +115,11 @@ export function pose(life:DeskLife){
     lean:reach*24+note*32+breathing*2,
     turn:looking,
     cursorX:763+dx*9,cursorY:478+dy*4,
-    wristX:mix(709+typing*(26*wave(t*1.24)+6*wave(t*3)),887+dx,reach)-note*12,
-    wristY:mix(789+typing*(8*wave(t*2)+tap*6-11),798+dy,reach)-Math.sin(reach*Math.PI)*54,
-    leftX:562+typing*(19*wave(t*1.72)+9*wave(t*.87)),
-    leftY:754+typing*(5*wave(t*5.25)-9),
-    mouseX:927+dx,mouseY:776+dy,
+    wristX:mix(731+typing*(17*wave(t*1.24)+4*wave(t*3)),883+dx,reach)-note*12,
+    wristY:mix(790+typing*(5*wave(t*2)+tap*3-5),800+dy,reach)-Math.sin(reach*Math.PI)*34,
+    leftX:609+typing*(8*wave(t*1.72)+3*wave(t*.87)),
+    leftY:787+typing*(4*wave(t*1.85)-2),
+    mouseX:923+dx,mouseY:774+dy,
   };
 }
 export type TraderPose=ReturnType<typeof pose>;
@@ -157,4 +157,3 @@ export function catPose(life:DeskLife){
     happy:petAge<1.45,blink:time%3.75<.145};
 }
 export type CatPose=ReturnType<typeof catPose>;
-

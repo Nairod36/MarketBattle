@@ -1,3 +1,4 @@
+import {handPose, type HandPose} from './hands.ts';
 import {mix, type TraderPose, type CatPose} from './ambience.ts';
 
 // The backplate, SVG trading screen and foreground share one camera in art pixels.
@@ -72,12 +73,12 @@ function mouse({c,path,oval,line}:Pen,p:TraderPose){
   path('M893 721H1001L965 821H853Z','#262039',ink);
   line('M859 818H964L996 726','#7762aa',3);
   c.save();c.translate(p.mouseX,p.mouseY);
-  c.transform(1,0,-.18,1,0,0);
+  c.transform(1.17,0,-.18,1.09,0,0);
   oval(0,6,35,40,'#120e28');
   path('M-31 9Q-34 -35 -12 -38Q13 -47 27 -23Q38 12 22 27Q10 41 -17 34Q-30 30 -31 9','#4f4373',ink,5);
   path('M-27 1L-26 -20Q-25 -36 -4 -37V-4Z',p.click>.35?mint:'#bda6d2');
   path('M1 -37Q25 -37 28 -8L1 -4Z','#937fb9');
-  line('M-3 -25V-15',mint,6);
+  line('M-2 -31V-15',mint,6);
   line('M-22 29Q0 42 21 27',mint,4);
   c.restore();
   if(p.grip>0){
@@ -91,85 +92,89 @@ function mouse({c,path,oval,line}:Pen,p:TraderPose){
     c.restore();
   }
 }
-function keyboard({c,box}:Pen,p:TraderPose){
-  if(!p.typing)return;
+function hand({c,path,line,box}:Pen,h:HandPose){
+  const {left,wristX,wristY,thumb,fingers}=h;
   c.save();
-  const k=Math.floor(p.time*10.5);
-  for(let i=0;i<3;i++){
-    const j=k-i;
-    const x=(j%2?14:5)+(j*3%5),y=1+(j%3);
-    c.globalAlpha=p.typing*(1-i*.31);
-    box(510+x*17-y*9,728+y*13,14,8,i?'#c995ff':'#fff9ab');
+  c.translate(wristX,wristY);
+  // The reflection belongs to the key just beyond the finger that made contact.
+  for(const f of fingers){
+    if(f.press<.05)continue;
+    c.globalAlpha=f.press;
+    box(f.tipX-8,Math.max(732-wristY,f.tipY-15),17,10,'#fff9ab');
+    c.globalAlpha=1;
   }
-  c.restore();
-}
-
-// Metacarpals follow the wrist. Each finger has its own lift, bend and contact.
-function hand(pen:Pen,p:TraderPose,left=false){
-  const {c,path,line,oval}=pen;
-  c.save();
-  c.translate(left?p.leftX:p.wristX,left?p.leftY:p.wristY);
-  c.rotate(left?-.15:-.08+p.reach*.12);
-  if(left)c.scale(.81,.83);
-  
-  const squeeze=p.grip;
-  path('M-19 -15L6 -42Q20 -55 47 -47L68 -32L60 -1L33 19L8 26L-15 17Z',shade,ink,5);
-  path('M-17 -16L7 -42Q20 -54 43 -46L66 -28L58 -9L27 9L-10 11Z',skin);
-  for(let i=3;i>=0;i--){
-    const phase=p.time*5.25*PI*2+(left?PI:0)+i*1.69;
-    const strike=p.typing*Math.max(0,sin(phase));
-    const height=(i===0?0:i===1?-6:i===2?2:14);
-    const rootX=16+i*13,rootY=-36+i*3;
-    const jointX=rootX+23-9*squeeze;
-    const jointY=-50+height+strike*10+(i===0?p.click*8:0);
-    const endX=jointX+15-11*squeeze;
-    const endY=jointY+17+strike*6+squeeze*7;
-    const d='M'+rootX+' '+rootY+'L'+jointX+' '+jointY+'Q'+endX+' '+jointY+' '+endX+' '+endY;
-    line(d,ink,19);line(d,i===3?'#ea886f':skin,12);
-    line('M'+(jointX-5)+' '+(jointY-3)+'h7',peach,4);
+  const palm=left?'M-24 9L-10 -18Q5 -38 30 -31L48 -23L52 -6Q43 17 18 21L-9 27Z'
+    :'M-21 11L3 -23Q11 -34 32 -32Q51 -32 64 -12L61 0Q50 19 23 23L-4 27Z';
+  const base='M'+thumb.x+' '+thumb.y+'L'+thumb.tipX+' '+thumb.tipY;
+  path(palm,shade,ink,5);
+  line(base,ink,24);
+  line(base,shade,17);
+  line(base,skin,12);
+  // Paint the contours first so the finger roots blend into the back of the hand.
+  for(const outline of [true,false]){
+    for(const [i,f] of fingers.entries()){
+      const width=[15,15,14,11][i];
+      const {x,y,tipX:u,tipY:v}=f;
+      const d='M'+x+' '+y+'Q'+(x+(u-x)*.39)+' '+(v-2)+' '+u+' '+v;
+      if(outline)line(d,ink,width+7);
+      else{
+        line(d,shade,width);
+        c.save();
+        c.translate(-1,-2);
+        line(d,i===3?'#ef937a':skin,width-2);
+        line('M'+(u-4)+' '+(v-1)+'h5',peach,4);
+        c.restore();
+      }
+    }
   }
-  path('M-6 -22L12 -42L30 -33L53 -20L48 -5L25 7L-3 4Z',skin);
-  if(!left){
-    line('M4 -27L22 -47L29 -50',shade,4);
-    line('M-6 -30L8 -44',peach,4);
-  }else oval(48,-6,15,7,skin);
+  if(left){
+    path('M-21 7L-6 -19L15 -27L35 -28L46 -22L46 -8L39 4L17 13L-14 17Z',skin);
+    line('M-10 -12L-4 -20',peach,4);
+    line('M37 -10L45 -10',shade,3);
+  }else{
+    path('M-17 10L-5 -10L7 -15L18 -26L34 -28L49 -23L60 -10L57 -3L40 9L16 15L-9 18Z',skin);
+    line('M1 -9L10 -22',peach,4);
+    line('M13 -16L18 -22',shade,3);
+    line('M32 -18L37 -23',peach,4);
+  }
   c.restore();
 }
 
 function sleeve({path,line,oval}:Pen,p:TraderPose){
   // The elbow travels as the wrist reaches to the right, with the cuff
   // rotating around the forearm rather than sliding over the palm.
-  const sx=488+p.lean,sy=664+p.breathing*3;
-  const ex=550+89*p.reach+12*p.note,ey=838-30*p.reach+5*p.breathing;
-  const wx=p.wristX-15,wy=p.wristY+12;
-  const upper='M'+sx+' '+sy+'Q'+(sx+50)+' '+(sy+56)+' '+ex+' '+ey;
+  const sx=481+p.lean*.65,sy=664+p.breathing*3;
+  const ex=535+57*p.reach+12*p.note,ey=851-5*p.reach+5*p.breathing;
+  const wx=p.wristX-19,wy=p.wristY+31;
+  const upper='M'+sx+' '+sy+'Q'+(sx+31)+' '+(sy+54)+' '+ex+' '+ey;
   const lower='M'+ex+' '+ey+'Q'+((ex+wx)*.5+10)+' '+(ey+28)+' '+(wx-54)+' '+(wy+8);
-  line(upper,ink,185);line(lower,ink,155);
-  line(upper,mid,174);
+  line(upper,ink,161);line(lower,ink,128);
+  line(upper,mid,150);
   path('M'+(sx-72)+' '+sy+'q-20 130 14 209l60 -8q-70 -141 -31 -201Z',dark);
-  line(lower,mid,142);
+  line(lower,mid,116);
   const l=wx-ex;
   const point=(u:number,v:number)=>(ex+u*l)+' '+(ey+(wy-ey)*u+v);
   path('M'+point(-.24,27)+'Q'+point(.08,47)+' '+point(.36,30)+'L'+point(.66,18)+'Q'+point(.56,46)+' '+point(.79,50)+'L'+point(.55,76)+'L'+point(.12,84)+'Q'+point(-.4,78)+' '+point(-.24,27),dark);
   path('M'+point(-.22,12)+'Q'+point(-.06,-40)+' '+point(.39,-31)+'L'+point(.18,-20)+'L'+point(.3,-14)+'Q'+point(-.05,-12)+' '+point(-.22,12),ink);
   path('M'+point(.04,59)+'Q'+point(.16,38)+' '+point(.32,32)+'L'+point(.16,57)+'L'+point(.16,85)+'L'+point(.04,82)+'Z',light);
   path('M'+point(.35,-38)+'L'+point(.61,-52)+'L'+point(.52,-34)+'L'+point(.64,-28)+'L'+point(.39,-27)+'Z',light);
-  line('M'+(sx+50)+' '+(sy-68)+'Q'+(sx+111)+' '+(sy+9)+' '+point(.16,-71),'#b96594',6);
-  line('M'+point(.17,-71)+'Q'+point(.36,-69)+' '+point(.49,-55),rim,5);
+  line('M'+(sx+51)+' '+(sy-58)+'Q'+(sx+74)+' '+(sy-27)+' '+(ex+55)+' '+(ey-45),'#b96594',6);
+  line('M'+point(.38,-36)+'Q'+point(.48,-39)+' '+point(.63,-44),rim,5);
   path('M'+point(.64,-38)+'Q'+point(.65,12)+' '+point(.49,45)+'Q'+point(.76,21)+' '+point(.74,-18)+'Z',ink);
   const x=wx-20,y=wy+4;
-  const cuff='M'+(x-18)+' '+(y-46)+'Q'+(x+30)+' '+(y-23)+' '+(x+23)+' '+(y+26)+'L'+(x+9)+' '+(y+54);
+  const cuff='M'+(x-18)+' '+(y-42)+'Q'+(x+30)+' '+(y-23)+' '+(x+23)+' '+(y+26)+'L'+(x+9)+' '+(y+44);
   line(cuff,ink,37);line(cuff,light,28);line(cuff,mid,18);
-  line('M'+(x-21)+' '+(y-59)+'l19 9',rim,5);
+  line('M'+(x-21)+' '+(y-54)+'l19 9',rim,5);
   oval(x-14,y-40,8,5,light);
 }
 
 function trader(pen:Pen,p:TraderPose,sheet:CanvasImageSource){
   const {c,path,line}=pen;
-  hand(pen,p,true);
-  line('M341 691L440 785L549 760',ink,104);
-  line('M341 691L440 785L549 760',mid,93);
-  line('M528 720L549 737L559 774',light,12);
+  hand(pen,handPose(p,true));
+  const arm='M341 691L440 790L'+(p.leftX-33)+' '+(p.leftY+12);
+  line(arm,ink,88);
+  line(arm,mid,78);
+  line('M'+(p.leftX-38)+' '+(p.leftY-26)+'l16 13 9 36',light,11);
   c.save();
   c.translate(p.lean*.74,p.breathing*3);
   path('M88 952L105 722Q124 618 181 568L295 529L441 558Q552 588 580 712L605 940Z',mid,ink,9);
@@ -178,7 +183,7 @@ function trader(pen:Pen,p:TraderPose,sheet:CanvasImageSource){
   path('M358 824L371 711L418 642L437 640L401 746Z',ink);
   line('M409 546Q531 574 557 646',rim,8);
   c.restore();
-  hand(pen,p);
+  hand(pen,handPose(p,false));
   sleeve(pen,p);
   c.save();
   c.translate(p.lean,3*p.breathing+10*p.note);
@@ -294,7 +299,6 @@ export function drawDesk(c:Ctx,heads:CanvasImageSource,p:TraderPose,q:CatPose){
   c.scale(c.canvas.width/W,c.canvas.height/H);
   c.imageSmoothingEnabled=false;
   const pen=paint(c);
-  keyboard(pen,p);
   mouse(pen,p);
   notebook(pen,p);
   trader(pen,p,heads);
