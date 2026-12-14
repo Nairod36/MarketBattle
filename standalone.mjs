@@ -10,7 +10,7 @@ const launcher=source.replace('<head>', '<head>\n  <base href="./web/">')
 writeFileSync('Jouer.html',launcher);
 
 const css=readFileSync('web/game.css','utf8').replace(/url\(['"]?\.\/(fonts\/[^'"]+\.woff)['"]?\)/g,
-  (_,file)=>'url("'+data(file,'font/woff')+'")').replace(/url\(\.\/(desk|mia)\.webp\)/g,'var(--$1)');
+  (_,file)=>'url("'+data(file,'font/woff')+'")').replace(/url\(\.\/(desk|room|mia)\.webp\)/g,'var(--$1)');
 const js=readFileSync('web/game.js','utf8').replace(/<\/script/gi,'<\\/script')
   .replaceAll('"./neon.webp"','window.mb.neon').replaceAll('"./skyline.webp"','window.mb.skyline')
   .replaceAll('"./sakura.webp"','window.mb.sakura').replaceAll('"./fuji.webp"','window.mb.fuji')

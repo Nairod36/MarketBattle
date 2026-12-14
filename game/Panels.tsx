@@ -1,6 +1,7 @@
 import {useLocale,LanguageOptions,LanguageSwitch} from './Language';
 import {useState,useEffect,useRef,type ReactNode} from 'react';
 import {AlarmClock,Check,ChevronRight,CircleHelp,Minus,Plus,RotateCcw,Share2,Smartphone,Swords,Trophy,Volume2,VolumeX,X,Zap,Wifi,Vibrate,Clapperboard} from 'lucide-react';
+import {Wardrobe} from './Shop';
 import {careerPanels,CareerGuide,CareerHand,CareerTrade,EffectLine,PowerDraft} from './CareerUI';
 import {useGuide} from './guide';
 import {CardHand,League,RivalReport,SecondStory} from './CircuitUI';
@@ -212,7 +213,8 @@ export function Panels({b}:{b:B}){
     return null;
   }
   const extraTitles={tower:L('Ascenseur','Elevator'),contracts:L('Choisis ton contrat','Choose a contract'),store:L('Boutique','Shop'),ledger:L('Bilan de carrière','Career history'),runInfo:L('Contrat en cours','Current contract'),settlement:L('Bilan du contrat','Contract results')};
-  if(Object.hasOwn(careerPanels,key)){
+  if(key==='wardrobe'&&b.mode==='solo')return <Sheet title={L('Vestiaire solo','Solo wardrobe')} close={close}><Wardrobe b={b}/></Sheet>;
+  if(b.inCareer&&Object.hasOwn(careerPanels,key)){
     const page=key as keyof typeof careerPanels,Body=careerPanels[page];
     return <Sheet key={key} title={extraTitles[page]} close={close}><Body b={b}/></Sheet>;
   }

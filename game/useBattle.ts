@@ -1,14 +1,15 @@
 import {closeSolo,soloGame,unlocked,victory,type Solo} from './circuit';
 import {newCampaigns,activate,rank,visitFloor,buyTower,launch,openDay,careerMove,orderLimit,playBonus,acquire,setTrigger,
   type Theme,type Career,type Contract,type Item,type Extra,type Trigger,type Power} from './career';
+import {modeLook,soloLook,type Mode,type SoloWear} from './outfit';
 import {DeskLife} from './ambience';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {start,apply,closeDay,DAYS,ROUND,START,ORDERS,count,value,xp,urgency,type Order,type Card,type Game,type Action} from './engine';
 import type {Message,Session,Snapshot} from './rooms';
 
-export type Mode='solo'|'local'|'online'|'career';
+export type {Mode} from './outfit';
 type Save={
-  campaigns:Record<Theme,Career>;current:Theme; solo: Solo; medals?:number[]; local: Game|null; seat:number; cover:boolean;
+  campaigns:Record<Theme,Career>;current:Theme; solo: Solo; soloWear?:SoloWear; medals?:number[]; local: Game|null; seat:number; cover:boolean;
   lifetime:number; played:number; best:number; wins:number; earned:number;
   audio:boolean; scored:string[]; review?:boolean; motionOff?:boolean; hapticsOff?:boolean;
 };
@@ -17,7 +18,7 @@ function fresh():Save {
 }
 type Reward={stamp:number;xp:number} & ({card:Card;day:number}|{card?:never;order:Order});
 type Link={session:Session;view:Snapshot};
-export type Modal='tower'|'contracts'|'store'|'ledger'|'runInfo'|'settlement'|'league'|'cards'|'rules'|'trade'|'profile'|'quests'|'duel'|'news'|'settings'|'skip'|'reset'|'scene'|'orders'|'leave'|'recap'|null;
+export type Modal='wardrobe'|'tower'|'contracts'|'store'|'ledger'|'runInfo'|'settlement'|'league'|'cards'|'rules'|'trade'|'profile'|'quests'|'duel'|'news'|'settings'|'skip'|'reset'|'scene'|'orders'|'leave'|'recap'|null;
 const key='marketbattle-v1';
 const roundTime=(ms:number)=>Math.max(0,Math.ceil(ms/1000));
 function get<T>(type:'sessionStorage'|'localStorage',key:string):T|null{
@@ -48,9 +49,11 @@ async function call(body:Message):Promise<{token?:string;view:Snapshot}>{
   return data;
 }
 export function useBattle(){
-  const [desk]=useState(()=>new DeskLife());
+  const [desks]=useState(()=>({solo:new DeskLife(),local:new DeskLife(),online:new DeskLife(),london:new DeskLife(),sakura:new DeskLife(),cyber:new DeskLife()}));
+  const [opening]=useState(()=>start());
   const [save,update]=useState<Save>(fresh);
   const [mode,switchMode]=useState<Mode>('solo');
+  const desk=desks[mode==='career'?save.current:mode];
   const [link,setLink]=useState<Link|null>(null);
   const [modal,setModal]=useState<Modal>(null);
   const [home,setHome]=useState(false);
@@ -61,6 +64,8 @@ export function useBattle(){
     signalDesk({kind,stamp:Date.now(),qty});
   }
   function show(m:Modal){
+    if(m==='wardrobe'&&mode!=='solo')return;
+    if(mode!=='career'&&m&&['store','tower','contracts','runInfo','settlement','ledger'].includes(m))return;
     if(m==='news')desk.cue('listen');
     if(m==='orders'||m==='quests'||m==='runInfo')desk.cue('notes');
     setModal(m);
@@ -78,15 +83,16 @@ export function useBattle(){
   const online=mode==='online' && !!link, local=mode==='local' && !!save.local;
   const career=save.campaigns[save.current], inCareer=mode==='career', trip=inCareer?career.trip:null;
   const hub=inCareer && (home||!trip);
-  const level=rank(career.rep);
+  const level=inCareer?rank(career.rep):1;
   const orders=inCareer?orderLimit(career):ORDERS;
-  const game=trip??(local?save.local!:save.solo);
+  const game=inCareer?(trip??opening):local?save.local!:save.solo;
   const market=online?link.view.market:game.market;
   const seat=online?link.view.seat:local?save.seat:0;
   const me=online?link.view.self:game.players[seat];
   const day=market.day, finished=!hub && day>DAYS;
   const rival=mode==='solo'?save.solo.rival:undefined;
   const medals=save.medals??[];
+  const look=modeLook(mode,career,medals,save.soloWear);
   const other=online?link.view.opponent:local?game.players[1-seat].values.at(-1)!:rival?.player.values.at(-1)??0;
   const handoff=local && save.cover && !finished, waiting=online && link.view.waiting;
   const review=!hub && (!!trip?.review || (mode==='solo' && save.review && !finished && !!me.history?.length));
@@ -100,6 +106,7 @@ export function useBattle(){
     return {...prev,...fields,...(career?{campaigns:{...prev.campaigns,[career.theme]:career}}:{})};
   });
   function selectCareer(theme:Theme){
+    if(!inCareer)return;
     patch({current:theme});setHome(true);pin(null);signalDesk(null);haptic(9);sound([392,523]);
   }
   function skill(){
@@ -202,24 +209,33 @@ export function useBattle(){
     patch({career:launch(career,id)});resume();desk.cue('type');sound([330,494,659]);
   }
   function travel(level:number){
+    if(!inCareer)return;
     patch({career:visitFloor(career,level)});show(null);haptic();sound([523,659]);
   }
   function own(){
+    if(!inCareer)return;
     const next=buyTower(career);
     if(next===career)return;
     patch({career:next});haptic([30,50,30]);sound([392,523,659,784,1046]);desk.cue('cheer');
   }
+  function dressSolo(id:SoloWear){
+    if(mode!=='solo'||soloLook(id,medals).wear!==id)return;
+    patch({soloWear:id});haptic(9);sound([523,784]);
+  }
   function purchase(id:Item){
+    if(!inCareer)return;
     const next=acquire(career,id);
     if(next===career)return;
     patch({career:next});haptic([12,26,12]);sound([523,784]);react('shop');
   }
   function automate(order?:Trigger){
+    if(!trip)return;
     const next=setTrigger(career,order);
     if(next===career)return;
     patch({career:next});show(null);react('notes');haptic();sound();
   }
   function useCard(id:Extra){
+    if(!trip)return;
     const next=playBonus(career,id);
     if(next===career)return;
     patch({career:next});show(null);react('notes');haptic();sound([392,587,784]);
@@ -349,7 +365,7 @@ export function useBattle(){
   }
   const endDay=()=>count(me,day)===0 && !trip?.auto?show('skip'):act({kind:'end'});
   const totalXP=save.lifetime+(finished||hub?0:xp(me));
-  return {desk,career,selectCareer,skill,inCareer,hub,trip,level,orders,begin,resume,travel,own,purchase,automate,useCard,focus,signal,scan,rival,medals,active,review,nextSession,lastReport,visit,recall:()=>callMia(n=>n+1),reward,sound,haptic,
+  return {desk,look,dressSolo,career,selectCareer,skill,inCareer,hub,trip,level,orders,begin,resume,travel,own,purchase,automate,useCard,focus,signal,scan,rival,medals,active,review,nextSession,lastReport,visit,recall:()=>callMia(n=>n+1),reward,sound,haptic,
     save,patch,mode,go,link,modal,show,notice,say,problem,report,busy,online,local,game,market,seat,me,day,finished,other,
     handoff,waiting,rushLeft,seconds,totalXP,loaded,id,tab,positions,inspect,pass,reset,connect,unlink,act,endDay,
     toggleSound:()=>{if(!save.audio)chime([440,660]);patch({audio:!save.audio});}};

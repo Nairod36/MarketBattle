@@ -1,6 +1,6 @@
 import {useLocale} from './Language';
 import {useEffect,useId,useState,type CSSProperties} from 'react';
-import {Workstation,OnScreen,Ornament} from './TowerScene';
+import {Workstation,OnScreen,Backdrop} from './TowerScene';
 import {DeskActors} from './DeskActors';
 import {Radio,TrendingDown,TrendingUp,Flame,Check,RotateCcw} from 'lucide-react';
 import {companies,DAYS,bonusFor,urgency,change,type Market,type Player} from './engine';
@@ -47,7 +47,12 @@ function City({b}:Props){
       <path className="scan" fill="#8ecff8" opacity=".12" d="M450 385h585v10H450z"/>
     </g>
     <OnScreen b={b}/>
+    {b.inCareer&&<path d="M479 406L671 400L540 623L456 625Z" fill="#dceaff0b"/>}
   </svg>
+}
+
+export function Equipment({b}:{b:BattleState}){
+  return <>{b.inCareer&&<Workstation b={b}/>}<City b={b}/></>;
 }
 
 export function Studio({b,expanded=false}:Props & {expanded?:boolean}){
@@ -68,10 +73,8 @@ export function Studio({b,expanded=false}:Props & {expanded?:boolean}){
     return ()=>clearTimeout(t);
   },[visit,ready]);
   return <>
-    {b.inCareer?<Workstation b={b}/>:<img className="room" src="./room.webp" alt={t('Le trader consulte son carnet, tape au clavier et utilise la souris. Le chat va et vient. Mia apporte les nouvelles.')}/>}
-    <City b={b}/>
-    <Ornament item={b.career.look.prop}/>
-    <div className="sunshine"/>
+    {b.inCareer?<Backdrop b={b}/>:<img className="room" src="./room.webp" alt={t('Le trader consulte son carnet, tape au clavier et utilise la souris. Le chat va et vient. Mia apporte les nouvelles.')}/>}
+    {!b.inCareer&&<div className="sunshine"/>}
     {b.rival && b.rival.id>0 && <div aria-hidden="true" className={'weather sky-'+b.rival.id}>
       {Array.from({length:18},(_,i)=><i key={i} style={{left:((i*23+8)%100)+'%',animationDelay:-i*.37+'s',animationDuration:(b.rival?.id===1?1.1+i%3*.25:3.1+i%4*.25)+'s'}}/>)}
     </div>}
@@ -86,7 +89,10 @@ export function Studio({b,expanded=false}:Props & {expanded?:boolean}){
     {!b.hub && ready && <span className={'broadcast '+(arrived?'in':'')} key={'call'+visit}>
       {urgent? 'URGENT':companies[asset].ticker}
     </span>}
-    <DeskActors b={b} expanded={expanded}/>
+    <div className={b.inCareer?'work-plane':'solo-plane'}>
+      <Equipment b={b}/>
+      <DeskActors b={b} expanded={expanded}/>
+    </div>
   </>;
 }
 

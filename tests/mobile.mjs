@@ -30,6 +30,74 @@ async function checkControls(p){
     globe.height>=36 && expand.right<=p.viewportSize().width,JSON.stringify(controls));
 }
 try{
+  // Use a fresh disposable profile. Sample actual canvas pixels as well as
+  // the save so a regression in the rendering layer cannot go unnoticed.
+  const shop=await phone('fr-FR',320);
+  const read=()=>shop.evaluate(()=>JSON.parse(localStorage.getItem('marketbattle-v1')));
+  const actor='.scene .actors';
+  async function pixels(selector){
+    const image=shop.locator(selector);
+    await shop.waitForFunction(s=>{
+      const c=document.querySelector(s);
+      return c&&c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(x=>x!==0);
+    },selector);
+    return image.evaluate(c=>{
+      const bytes=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+      let hash=17;
+      for(const b of bytes)hash=Math.imul(hash,31)+b|0;
+      return hash;
+    });
+  }
+  const original=await pixels(actor);
+  await button(shop,'Carrière');
+  const old=await read();
+  const desk=await pixels(actor);
+  const width=await shop.locator('.work-plane').evaluate(x=>x.clientWidth/x.parentElement.clientWidth);
+  assert.ok(width>=.72&&width<=.83);
+  await button(shop,'Boutique');
+  for(const [label,n] of [['Style',8],['Cartes',3],['Bonus',2],['Bureau',4]]){
+    await button(shop,label);
+    assert.equal(await shop.locator('.shelves canvas').count(),n);
+    assert.ok(await shop.locator('.sheet').evaluate(x=>x.scrollWidth<=x.clientWidth+1));
+  }
+  await tap(shop,'[data-item="droid"]');
+  assert.ok(await shop.locator('.sheet .primary').isDisabled());
+  await tap(shop,'[data-item="coffee"]');
+  const fitting='.fitting .actors[data-prop="coffee"]';
+  const mug=await pixels(fitting);
+  assert.notEqual(mug,desk);
+  assert.equal(await pixels(actor),desk);
+  await button(shop,'Vue entière');
+  await shop.locator('.fitting-world.full').waitFor();
+  await button(shop,'Fermer');
+  assert.deepEqual(await read(),old);
+  await button(shop,'Boutique');
+  await button(shop,'Bureau');
+  await tap(shop,'.sheet .primary');
+  await button(shop,'Fermer');
+  await shop.locator('.scene .actors[data-prop="coffee"]').waitFor();
+  assert.equal(await pixels(actor),mug);
+  const equipped=await read();
+  assert.equal(equipped.campaigns.london.bank,3800);
+  assert.deepEqual(equipped.solo,old.solo);
+  assert.deepEqual(equipped.campaigns.sakura,old.campaigns.sakura);
+  await button(shop,'Solo');
+  assert.equal(await pixels(actor),original);
+  await button(shop,'Personnaliser le personnage');
+  await shop.getByRole('heading',{name:'Vestiaire solo'}).waitFor();
+  assert.equal(await shop.locator('[data-item]').count(),0);
+  await button(shop,'Fermer');
+  await button(shop,'Agrandir la scène');
+  assert.equal(await pixels('.panorama .actors'),original);
+  await button(shop,'Fermer');
+  await shop.reload();
+  await shop.locator('.scene-top').waitFor();
+  assert.equal(await pixels(actor),original);
+  await button(shop,'Carrière');
+  assert.equal(await pixels(actor),mug);
+  assert.deepEqual((await read()).campaigns,equipped.campaigns);
+  await shop.close();
+  console.log('320px · preview pixels match purchase, Solo and expanded scene isolated on reload');
   const a=await phone('fr-FR',320);
   await checkControls(a);
   await a.locator('.stock').first().tap();

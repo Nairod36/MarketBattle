@@ -12,7 +12,8 @@ const STEP=1000/24;
 // Changing cameras hands off the same simulation instead of starting a new loop.
 export function DeskActors({b,expanded}:{b:BattleState;expanded:boolean}){
   const {t,lang}=useLocale();
-  const {look}=b.career;
+  const {look}=b;
+  const theme=b.inCareer?b.career.theme:undefined,floor=b.inCareer?b.career.floor:1;
   const canvas=useRef<HTMLCanvasElement>(null);
   const keys=useRef<HTMLButtonElement>(null),book=useRef<HTMLButtonElement>(null);
   const mouse=useRef<HTMLButtonElement>(null),cat=useRef<HTMLButtonElement>(null);
@@ -29,6 +30,7 @@ export function DeskActors({b,expanded}:{b:BattleState;expanded:boolean}){
     const sheet=new Image();
     const preference=window.matchMedia('(prefers-reduced-motion: reduce)');
     const still=new DeskLife(()=>0);
+    still.tick(.37);
     let previous=0,handle=0,ready=false,visible=true,disposed=false;
     let lastPettable:boolean|undefined;
     function draw(at:number){
@@ -38,7 +40,7 @@ export function DeskActors({b,expanded}:{b:BattleState;expanded:boolean}){
       if(!reduce && previous)life.tick(Math.min((at-previous)/1000,.15));
       previous=at;
       const q=catPose(life);
-      drawDesk(context!,sheet,pose(life),q,look);
+      drawDesk(context!,sheet,pose(life),q,look,theme,floor);
       if(q.pettable!==lastPettable){
         lastPettable=q.pettable;
         allowPet(q.pettable);
@@ -66,7 +68,9 @@ export function DeskActors({b,expanded}:{b:BattleState;expanded:boolean}){
         if(!el)continue;
         el.style.left=(width/2+(x-W/2)*scale)+'px';
         el.style.top=(height/2+(y-H/2)*scale)+'px';
-        el.style.width=Math.max(34,size*scale)+'px';
+        // At 320 px the gaps between the mouse, book and cat shrink to
+        // ~22 px. Keep each centre accessible without stacking the buttons.
+        el.style.width=Math.max(el===keys.current?34:Math.min(34,150*scale),size*scale)+'px';
         el.style.height=Math.max(40,120*scale)+'px';
       }
     }
@@ -87,7 +91,7 @@ export function DeskActors({b,expanded}:{b:BattleState;expanded:boolean}){
       preference.removeEventListener('change',resume);
       sheet.onload=null;sheet.onerror=null;
     };
-  },[active,desk,quiet,look]);
+  },[active,desk,quiet,look,theme,floor]);
   function cue(action:Activity){
     if(!quiet && !window.matchMedia('(prefers-reduced-motion: reduce)').matches){
       desk.cue(action);
@@ -95,11 +99,10 @@ export function DeskActors({b,expanded}:{b:BattleState;expanded:boolean}){
     }
   }
   return <>
-    {failure && <div className="still-office" aria-hidden="true"/>}
-    <canvas className="actors" ref={canvas} width={W/SCALE} height={Math.round(H/SCALE)} aria-hidden="true"/>
+    <canvas className="actors" data-wear={look.wear} data-cat={look.cat} data-prop={look.prop} ref={canvas} width={W/SCALE} height={Math.round(H/SCALE)} aria-hidden="true"/>
     {!failure && <>
       <button className="monitor-hit" aria-label={lang==='en'?'Show the next stock on the monitor':'Afficher le titre suivant à l’écran'} onClick={b.scan}/>
-      <button className="wardrobe-hit" aria-label={lang==='en'?'Customize the trader':'Personnaliser le personnage'} onClick={()=>b.show('store')}/>
+      {(b.inCareer||b.mode==='solo')&&<button className="wardrobe-hit" aria-label={lang==='en'?'Customize the trader':'Personnaliser le personnage'} onClick={()=>b.show(b.inCareer?'store':'wardrobe')}/>}
       <button className="desk-hit" ref={keys} aria-label={t('Taper au clavier')} onClick={()=>cue('type')}/>
       <button className="desk-hit" ref={mouse} aria-label={t('Utiliser la souris')} onClick={()=>cue('mouse')}/>
       <button className="desk-hit" ref={book} aria-label={t('Consulter le carnet')} onClick={()=>cue('notes')}/>

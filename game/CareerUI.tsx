@@ -1,9 +1,10 @@
-import {useState,type CSSProperties} from 'react';
+import {Print,Store} from './Shop';
+import {useState} from 'react';
 import {Flower2,ArrowRight,ArrowUpDown,Building2,Check,ChevronRight,Coins,Crown,Flame,
-  Hourglass,KeyRound,Layers,Lock,Maximize,Medal,Monitor,NotebookPen,Orbit,
-  Shirt,ShoppingBag,Sparkles,TrendingUp,Wallet,Star,Cat,Shield,Target,Coffee,Bot,Landmark,ChartNoAxesCombined} from 'lucide-react';
-import {areas,themes,extras,odds,bonusHand,canUse,contracts,floors,milestones,objective,condition,reserve,rent,shop,towerPrice,triggerPrice,
-  type Extra,type Item,type Contract,type Power,type Effect} from './career';
+  Hourglass,KeyRound,Layers,Lock,Maximize,Medal,NotebookPen,Orbit,
+  ShoppingBag,Sparkles,TrendingUp,Wallet,Star,Shield,Target,Landmark,ChartNoAxesCombined} from 'lucide-react';
+import {areas,themes,extras,odds,bonusHand,contracts,floors,milestones,objective,condition,reserve,rent,shop,towerPrice,triggerPrice,
+  type Extra,type Contract,type Power,type Effect} from './career';
 import {CardIcon} from './Sprites';
 import {companies,value,deck,available,type Card} from './engine';
 import {Studio,Bits} from './Studio';
@@ -19,12 +20,6 @@ export function Crest(){
     <path d="M2 42H78M6 38H74M8 38a32 32 0 0 1 64 0M29 38a11 11 0 0 1 22 0"/>
     {Array.from({length:9},(_,i)=><path key={i} transform={'rotate('+(i-4)*20+' 40 38)'} d="M40 27V6"/>)}
   </svg>;
-}
-function BadgeItem({id}:{id:Item}){
-  const s=shop[id];
-  const Icon=s.slot==='cat'?Cat:s.slot==='wear'?Shirt:id==='coffee'?Coffee:id==='droid'?Bot:id==='globe'?Orbit:
-    id==='coupon'?Shield:id==='rally'?TrendingUp:id==='conviction'?Target:id==='grant'?Coins:id==='autopilot'?ArrowUpDown:Monitor;
-  return <span className="token-icon" style={{'--ink':s.color} as CSSProperties}><Icon size={26}/></span>;
 }
 function Stats({b}:Props){
   const {money,L}=useGuide(b.career.theme),c=b.career;
@@ -162,44 +157,11 @@ export function ActiveContract({b}:Props){
     <h3>{L('Talents du contrat','Contract talents')}</h3>
     {!r.picks.length&&<small>{L('Premier tirage après la première clôture.','First draft after the first close.')}</small>}
     {r.picks.map(id=><div className="callout" key={id}><Sparkles/><div><b>{perks[id][0]}</b><p>{perks[id][1]}</p></div></div>)}
-    {extra.map(id=><div key={id}><b>{names[id]}</b><p>{details[id]}</p></div>)}
+    {extra.map(id=><div key={id} className="boost-owned"><Print id={id}/><div><b>{names[id]}</b><p>{details[id]}</p></div></div>)}
     <button className="primary" onClick={()=>b.show(null)}>{L('Retour au marché','Back to market')}</button>
     <button className="text" onClick={()=>b.go('career')}><Building2 size={18}/>{L('Revenir à la tour','Return to the tower')}</button>
   </>;
 }
-function Store({b}:Props){
-  const {L,money,names,details}=useGuide(b.career.theme),c=b.career;
-  const sections=[L('Style','Style'),L('Bureau','Desk'),L('Cartes','Cards'),L('Bonus','Boosts')];
-  const [tab,set]=useState(0),[pick,select]=useState<Item>();
-  const [bought,confirm]=useState<Item>();
-  const id=pick??(['ember','coffee','coupon','grant'] as Item[])[tab];
-  const s=shop[id],owned=c.owned.includes(id),selected=Object.values(c.look).includes(id);
-  const price=(key:Item)=>[shop[key].cash?money(shop[key].cash,0):'',shop[key].points?shop[key].points+' pts':''].filter(Boolean).join(' + ');
-  const available=canUse(c,id);
-  const label=selected?L('Équipé','Equipped'):owned?(available?L('Équiper','Equip'):L('Acquis','Owned')):
-    b.level<s.level?L('Rang ','Rank ')+s.level:c.trip?L('Entre deux contrats','Between contracts'):
-    c.points<s.points?L('Points insuffisants','Not enough points'):c.bank-s.cash<reserve?L('Réserve minimale de 20 $','Keep a $20 reserve'):
-    L('Acheter · ','Buy · ')+price(id);
-  return <>
-    <Stats b={b}/>
-    <nav className="store-tabs">{sections.map((label,i)=><button key={i} aria-pressed={tab===i} onClick={()=>{set(i);select(undefined);confirm(undefined)}}>{label}</button>)}</nav>
-    <div className="shelves">{(Object.keys(shop) as Item[]).filter(key=>[['wear','cat'],['prop'],['card'],['boost']][tab].includes(shop[key].slot)).map(key=>
-      <button key={key} aria-pressed={key===id} onClick={()=>{select(key);confirm(undefined)}}>
-        <BadgeItem id={key}/><strong>{names[key]}</strong>
-        <small>{Object.values(c.look).includes(key)?<Check size={16}/>:c.owned.includes(key)?L('Acquis','Owned'):shop[key].level>b.level?<><Lock size={12}/>{L('Rang ','Rank ')}{shop[key].level}</>:price(key)}</small>
-      </button>)}</div>
-    <div className="item-detail">
-      <b>{names[id]} {bought===id&&<span className="up">✓ {L('Enregistré','Saved')}</span>}</b>
-      <small>{details[id]??(s.slot==='wear'?L('Sweat et fauteuil assortis.','Matching hoodie and chair.'):
-        s.slot==='cat'?L('Pelage de ton compagnon.','Your cat’s coat.'):L('Décoration du bureau.','Desk decoration.'))}
-        {s.slot==='card'&&L(' Une fois par contrat.',' Once per contract.')}
-      </small>
-    </div>
-    <button className="primary" disabled={selected||!available} onClick={()=>{b.purchase(id);confirm(id)}}>{label}</button>
-    <small>{L('Apparences dans tous les modes. Cartes et bonus réservés à la carrière. Les achats utilisent uniquement tes gains fictifs.','Looks apply in all modes. Cards and boosts are career only. Purchases use play money and earned points.')}</small>
-  </>;
-}
-
 function Tower({b}:Props){
   const {L,places,features,money,tower}=useGuide(b.career.theme),c=b.career;
   const [sign,ask]=useState(false);
@@ -315,7 +277,7 @@ export function CareerHand({b}:Props){
     <small>{L('Une carte par jour, chacune une fois par contrat.','One card per day, each once per contract.')}</small>
     <div className="select-list">{all.map(id=>
       <button key={id} aria-pressed={id===(active??chosen)} disabled={active?active!==id:!free(id)} onClick={()=>pick(id)}>
-        {isExtra(id)?<BadgeItem id={id}/>:<CardIcon card={id} size={42}/>}
+        {isExtra(id)?<Print id={id}/>:<CardIcon card={id} size={42}/>}
         <span><b>{label(id)}{active===id?' · '+t('En jeu'):!free(id)?' · ✓':''}</b>
         <small>{isExtra(id)?details[id]:cards[id].text}</small></span>
         {id===(active??chosen)?<Check/>:<ChevronRight/>}

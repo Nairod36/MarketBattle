@@ -164,7 +164,7 @@ p{line-height:1.55;color:#c2c2da}
 
 
 .shade,.backdrop{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:10;padding:18px;background:#060610bc;backdrop-filter:blur(9px)}
-.backdrop{background:linear-gradient(#0d0a18aa,#0c0b16),url(./desk.webp) center/cover;z-index:-1}
+.backdrop{background:linear-gradient(#0d0a18aa,#0c0b16),url(./room.webp) center/cover;z-index:-1}
 .locked{background:#0d0c1790}
 .sheet{position:relative;background:#191928;width:min(100%,454px);max-height:92dvh;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:17px;padding:26px;outline:0;border-color:#41405a;box-shadow:0 20px 60px #0006;animation:reveal .2s ease-out}
 .sheet>*{flex-shrink:0}
@@ -545,9 +545,8 @@ p{line-height:1.55;color:#c2c2da}
 }
 @keyframes urgent-pulse{to{box-shadow:0 0 12px #ff63757a}}
 
-.actors,.still-office{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;z-index:1;pointer-events:none}
+.actors{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;z-index:1;pointer-events:none}
 .actors{image-rendering:pixelated}
-.still-office{background:url(./desk.webp) center/cover}
 .scene .desk-hit,.scene .desk-hit:active:not(:disabled){
  position:absolute;transform:translate(-50%,-50%);touch-action:manipulation;
  z-index:2;border-radius:10px;background:none;box-shadow:none;min-width:0;
@@ -751,20 +750,10 @@ p{line-height:1.55;color:#c2c2da}
 .wardrobe-hit{top:31%;left:12%;width:17%;height:34%}
 .monitor-hit:active,.wardrobe-hit:active{box-shadow:0 0 0 2px var(--tone);background:#c7faff22}
 .drizzle{animation:drizzle 1.2s linear infinite}
-.light-flicker{animation:flicker 3.2s steps(2) infinite}
-.floater{animation:floating 3s ease-in-out infinite}
-.steam{animation:steam 2.3s infinite}
-.meter-live{animation:meter-live 2s steps(5) alternate infinite;transform-box:fill-box}
 .air-traffic{animation:air-traffic 10s linear infinite}
-.dust{animation:dust 6.7s infinite}
 .petal{animation:petal 6s linear infinite}
 .terminal-text{animation:reveal .2s}
-@keyframes flicker{0%,48%,52%,100%{opacity:.1}50%,55%,80%{opacity:.9}}
-@keyframes floating{50%{transform:translateY(-16px)}}
 @keyframes drizzle{0%{opacity:0;transform:translateY(0)}20%,73%{opacity:.8}100%{opacity:0;transform:translate(-13px,230px)}}
-@keyframes meter-live{from{transform:scaleX(.68)}to{transform:scaleX(1)}}
-@keyframes steam{0%{opacity:0}40%{opacity:.7}100%{opacity:0;transform:translate(8px,-60px)}}
-@keyframes dust{0%,100%{opacity:0}45%{opacity:.85}100%{transform:translate(100px,-210px)}}
 @keyframes petal{0%{opacity:0;transform:translate(-30px,65px)}10%{opacity:.9}35%{transform:translate(44px,250px) rotate(145deg)}65%{transform:translate(-25px,410px) rotate(220deg)}100%{opacity:0;transform:translate(109px,715px) rotate(500deg)}}
 @keyframes air-traffic{0%{opacity:0;transform:translate(365px,295px)}7%,78%{opacity:1}95%,100%{opacity:0;transform:translate(1342px,230px)}}
 .estate{width:calc(100% - var(--pad) * 2);max-width:1110px;margin:22px auto 0;padding-bottom:calc(env(safe-area-inset-bottom) + 20px);display:grid;grid-template-columns:minmax(0,1.65fr) minmax(330px,1fr);gap:18px 24px}
@@ -817,14 +806,19 @@ p{line-height:1.55;color:#c2c2da}
 .sheet .estate-stats{background:#0f101e;border-radius:12px;padding:11px}
 .store-tabs{grid-template-columns:repeat(4,1fr);gap:4px}
 .store-tabs button{font-size:.85rem;border-radius:10px;min-height:43px}
-.shelves{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.shelves button{min-height:98px;padding:8px 2px;flex-direction:column;gap:4px;font-size:.87rem}
+.shelves{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.shelves:has(button:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
+.shelves:has(button:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+.shelves button{padding:5px 1px;flex-direction:column;gap:3px;font-size:.8rem;background:#111120;line-height:1.16;border-radius:11px}
+.shelves button>canvas{width:100%;height:clamp(42px,6.3dvh,58px);max-width:100%;object-fit:contain;pointer-events:none}
+.shelves button[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--tone);background:var(--wash)}
 .shelves small{font-size:.75rem;display:flex;gap:3px;align-items:center;height:16px;color:#e4c690}
-.token-icon{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:11px;color:var(--ink);border:1px solid color-mix(in srgb,var(--ink),transparent 65%);background:linear-gradient(40deg,#171427,color-mix(in srgb,var(--ink) 22%,#141222))}
+.select-list .print,.boost-owned .print{width:40px;height:auto;flex:none}
+.boost-owned{display:flex;align-items:center;gap:12px}
 .item-detail,.bonus-log,.ledger,.skill-block,.conditional{background:#121221;border:1px solid #343448;padding:13px;border-radius:12px;gap:6px}
 .item-detail small,.skill-block small,.select-list small,.lift small,.move-in small{font-weight:400;line-height:1.35}
 .select-list button,.lift button,.move-in{padding:13px;justify-content:flex-start;text-align:left;gap:12px;background:#131322}
-.select-list button>span:not(.token-icon,.card-icon),.lift button>span:nth-child(2),.move-in>span:nth-child(2){display:grid;gap:5px;flex:1}
+.select-list button>span:not(.card-icon),.lift button>span:nth-child(2),.move-in>span:nth-child(2){display:grid;gap:5px;flex:1}
 .select-list button>svg:last-child,.lift button>svg,.move-in>svg{width:18px}
 .select-list button>svg:first-child{margin:0 2px}
 .sheet .select-list button small:not(.gold){color:#c6c5d7}
@@ -897,10 +891,81 @@ p{line-height:1.55;color:#c2c2da}
  .rank-medal{width:30px;height:35px}
  .career-score .my-score>svg,.career-score .foe-score>svg{display:none}
  .level-track b{font-size:.82rem}
- .shelves button{font-size:.78rem}
+ .shelves button,.shelves small{font-size:.71rem}
 }
 @media(prefers-reduced-motion:reduce){
- .drizzle,.petal,.air-traffic,.steam,.dust{display:none}
+ .drizzle,.petal,.air-traffic{display:none}
 }
-.still :is(.drizzle,.petal,.air-traffic,.steam,.dust){display:none}
+.still :is(.drizzle,.petal,.air-traffic){display:none}
 
+
+/* The horizon stays fixed while the whole workstation, including the tap
+   coordinates, sits in one plane anchored to the front left of the room. */
+.solo-plane{display:contents}
+.work-plane{position:absolute;bottom:0;left:0;width:80%;aspect-ratio:1672/941;pointer-events:none}
+.work-plane button{pointer-events:auto}
+.work-plane:before{content:"";position:absolute;inset:91% 0 -5% 31%;background:radial-gradient(ellipse at 49% 84%,#100a1fba 5%,transparent 68%)}
+.work-plane .actors,.desk-plate{object-fit:fill}
+.desk-plate{image-rendering:pixelated}
+.work-plane .wardrobe-hit{left:7%;top:28%;width:22%;height:40%}
+.work-plane .monitor-hit{left:31%;top:40%;width:30%;height:30%}
+.work-plane .desk-hit:disabled{pointer-events:none}
+.in-career .scene .visitor{width:38%;right:-3%;bottom:4%}
+.in-career .broadcast{right:24%;top:21%}
+@media(max-width:580px){
+ .in-career .desk .scene{aspect-ratio:1.8}
+ .work-plane .monitor-hit{min-height:32px}
+}
+@media(min-width:581px){
+ .scene.panorama .work-plane{width:76%}
+}
+
+/* Shop. The frame and the scene share the same drawing coordinates. The
+   close-up moves only the camera, preserving lighting, scale and occlusion. */
+.sheet:has(.shelves){padding:17px 18px calc(16px + env(safe-area-inset-bottom));gap:10px;background:#171725}
+.sheet:has(.shelves)>.close{top:14px;right:15px}
+.sheet:has(.shelves) h2{font-size:1.25rem}
+.shop-account,.shop-account span,.lens{display:flex;align-items:center}
+.shop-account{padding:8px 11px;gap:14px;color:var(--text);background:#10101d;border-radius:10px;font-size:.89rem}
+.shop-account strong{color:var(--tone);margin-right:auto}
+.shop-account span{font-weight:700;gap:5px}
+.shop-account span svg{color:var(--mint)}
+.shop-account span:last-child svg{color:var(--gold,#ffd27a)}
+.fitting,.card-stage{width:100%;aspect-ratio:2/1;position:relative;border-radius:14px;isolation:isolate;overflow:hidden;background:#100f1d}
+.fitting-world{width:100%;aspect-ratio:1672/941;position:absolute;bottom:0;left:0;pointer-events:none}
+.fitting-world.full{height:100%}
+.fitting-world.detail-wear{width:149%}
+.fitting-world.circuit.detail-wear{width:119%}
+.fitting-world.detail-prop{width:326%;left:58%;top:50%;bottom:auto;transform:translate(-64.6%,-77%)}
+.fitting-world.detail-cat{width:425%;left:55%;top:50%;bottom:auto;transform:translate(-58.3%,-84%)}
+.fitting-world :is(.air-traffic,.drizzle,.petal){display:none}
+.fitting-world .draw-candles{animation:none}
+.lens{position:absolute;top:7px;right:7px;border-radius:9px;background:#0f0d1dea;border:1px solid #ffffff55;min-height:35px;padding:0 9px;gap:5px;font-size:.76rem;font-weight:700;z-index:3}
+.fitting-world:is(.detail-cat,.detail-prop)~.lens{left:7px;right:auto}
+.lens svg{color:var(--tone)}
+.card-stage{display:flex;gap:18px;align-items:center;padding:14px 7%;background:linear-gradient(112deg,var(--wash),#0d0f1e);aspect-ratio:2.5/1}
+.card-stage .print{height:100%;max-width:45%;object-fit:contain}
+.card-stage>div{display:grid;gap:5px;min-width:0}
+.card-stage strong{font:700 1.24rem Space}
+.card-stage small{color:#ded9f1;font-size:.86rem}
+.sheet .item-detail{gap:3px;border:none;background:transparent;padding:1px 4px;min-height:49px;align-content:center}
+.item-detail strong{font:700 1.03rem Space}
+.item-detail small{font-size:.83rem;color:#c7c5d7}
+.shop-scope{text-align:center;font-size:.77rem}
+.sheet:has(.shelves) .primary{min-height:46px;position:static}
+.sheet:has(.shelves) .primary:disabled{opacity:1;background:#2b2b40;color:#cfcedf;box-shadow:none}
+@media(max-width:385px),(max-height:740px){
+ .sheet:has(.shelves){padding:12px 12px calc(13px + env(safe-area-inset-bottom));gap:8px}
+ .sheet:has(.shelves)>.close{top:9px;right:11px}
+ .shop-account{padding:6px 9px}
+ .shelves{gap:4px}
+ .store-tabs button{min-height:40px}
+ .shop-scope{font-size:.72rem}
+ .sheet .item-detail{min-height:40px}
+}
+@media(max-height:670px){
+ .sheet:has(.shelves){gap:6px}
+ .shelves button>canvas{width:100%;height:36px}
+ .shelves button{padding:4px 1px}
+ .shop-account{padding-block:4px}
+}

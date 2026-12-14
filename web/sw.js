@@ -1,5 +1,5 @@
 // Do not store requests or replies from the duel server.
-const cacheName='marketbattle-v6';
+const cacheName='marketbattle-v7';
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
     const cache=await caches.open(cacheName);
