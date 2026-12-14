@@ -1,31 +1,68 @@
+import {bedtimePose,bone,ease,type Leg} from './bedtime.ts';
 import {suits} from './paintDesk.ts';
-import {brush,lighting,blossom,type Ctx} from './materials.ts';
+import {brush,lighting,blossom,type Ctx,type Brush} from './materials.ts';
 import type {SceneLook} from './outfit.ts';
 import type {Theme} from './career.ts';
 
 export type Night={kind:'night';day:number;wear:SceneLook['wear'];theme?:Theme;level:number};
-const {PI,sin,cos}=Math;
-export function ease(t:number,start:number,end:number){
-  const v=Math.min(1,Math.max(0,(t-start)/(end-start)));
-  return v*v*(3-2*v);
+const {PI,sin}=Math;
+
+// Work in each segment's own frame to keep seams and hems attached as the
+// knees bend. The shoe pitches around the ankle behind the trouser cuff.
+function trouser({c,path,line}:Brush,leg:Leg,near:boolean,edge:string,rim:string){
+  const {hip,knee,ankle,angle,dir}=leg;
+  const [base,shade,light,shoe,top]=near
+    ?['#3b355a','#282340','#5b5276','#b7a5bc','#efd6c6']
+    :['#292541','#191831','#41395c','#82748f','#b7a2ac'];
+  c.save();c.translate(ankle.x,ankle.y);c.rotate(angle);
+  // As the foot turns away, the toe is foreshortened behind the heel.
+  if(dir<0)c.scale(-1,1);
+  const toe=17+21*Math.abs(dir);
+  path('M-15 -11L12 -12Q14 -1 '+(toe-6)+' 2Q'+(toe+2)+' 5 '+toe+' 15Q'+(toe-2)+' 17 '+(toe-6)+' 17H-14Q-19 10 -15 -11Z',shoe,edge,4);
+  path('M-15 6L6 8L'+toe+' 7V14H-15Z',near?'#6c5777':'#4e405d');
+  line('M-14 8Q1 10 '+(toe-1)+' 8',top,3);
+  line('M8 -5L'+(toe-7)+' 3',top,3);
+  c.restore();
+
+  const thigh=Math.hypot(knee.x-hip.x,knee.y-hip.y);
+  const shin=Math.hypot(ankle.x-knee.x,ankle.y-knee.y);
+  const a=Math.atan2(hip.x-knee.x,knee.y-hip.y);
+  const b=Math.atan2(knee.x-ankle.x,ankle.y-knee.y);
+  // Round joins behind the tailored silhouette keep the knee closed even
+  // when the two segments fold against each other on the edge of the bed.
+  const legPath='M'+hip.x+' '+hip.y+'L'+knee.x+' '+knee.y+'L'+(ankle.x*.74+knee.x*.26)+' '+(ankle.y*.74+knee.y*.26);
+  line(legPath,edge,44);
+  c.save();c.translate(hip.x,hip.y);c.rotate(a);
+  c.scale(1,thigh/bone);
+  path('M-24 -10Q-28 17 -21 52L-19 80H19L22 53L26 -9Z',base,edge,5);
+  path('M-21 -8H22L17 21L-10 33L-3 33L-18 71L-21 38Z',shade);
+  line('M21 19L17 55',near?light:base,3);
+  c.restore();
+  c.save();c.translate(knee.x,knee.y);c.rotate(b);c.scale(1,shin/bone);
+  path('M-19 0Q-19 -17 0 -19Q19 -17 19 0L21 22L16 61L18 72Q5 77 -17 72L-15 62Z',base);
+  path('M-19 1L5 -2L-4 11L-13 16L-11 53L-1 59L-15 62Z',shade);
+  line('M-17 -6L-4 -10L9 -9L3 -4M12 23L10 49',light,3);
+  path('M-17 63Q-5 67 16 63L17 73Q5 78 -17 74Z',shade,edge,3);
+  line('M-12 65L5 68L14 65',light,2);
+  if(near)line('M18 8L19 19L16 34',rim+'80',2);
+  c.restore();
 }
-const lerp=(a:number,b:number,f:number)=>a+(b-a)*f;
 
 // The background is a crop of the actual room. At night the camera follows
 // the avatar to the sleeping corner. The trader atlas supplies the profile.
 export function night(c:Ctx,sheet:CanvasImageSource,t:number,shot:Night){
   const pen=brush(c),{box,oval,line,path,ramp}=pen;
   const theme=shot.theme??'cyber',p=lighting(theme,shot.level);
-  const {line:edge,wood,metal,key,rim}=p;
+  const {line:edge,wood,metal,rim}=p;
   const [cloth,shade,light,trim]=suits[shot.wear]??suits.basic;
   const [linen,fold,shadow,piping]={
     cyber:['#6552a5','#3a3369','#241f48','#ee91ce'],
     sakura:['#b45777','#763555','#451c3b','#ffd0b6'],
     london:['#376365','#24404e','#172638','#e9bf76']
   }[theme];
-  const walk=Math.min(t/.425,1),cycle=walk*PI*6;
-  const settle=ease(t,.40,.53),lean=ease(t,.50,.72),tuck=ease(t,.62,.81);
-  const breath=3*tuck*sin(t*19),dark=ease(t,.72,.87);
+  const pose=bedtimePose(t);
+  const {x,y,lean,tuck,turn,facing,swing,tilt,sit}=pose;
+  const breath=3*tuck*sin(t*19),dark=ease(t,.77,.91);
   c.clearRect(0,0,960,540);
   box(0,0,960,540,ramp(0,0,0,500,'#19122d3d','#11132b80','#141326e6'));
   box(0,362,960,178,ramp(0,362,0,540,wood[0],edge,'#100f22'));
@@ -57,31 +94,20 @@ export function night(c:Ctx,sheet:CanvasImageSource,t:number,shot:Night){
   path('M174 394Q142 338 166 324Q216 321 270 351Q306 364 325 398Q313 418 271 410L183 401Z','#c298a4',edge);
   path('M170 330Q192 320 272 357L299 377L263 369L281 379Q241 374 212 357L229 372Q197 365 177 380Z','#ffe1bb');
   line('M172 334Q159 360 181 397L256 405','#835e84',3);c.restore();
-  if(t<=.52)quilt();
-  // Weight transfers onto the mattress before the torso reclines.
-  const stride=1-ease(walk,.85,1),lift=Math.abs(sin(cycle))*7*stride;
-  const x=lerp(853,399,walk)+13*settle,y=342-lift+39*settle;
-  oval(x,504,(54+28*stride)*(1-lean),11,'#0b08199e');
-  for(const sign of [-1,1]){
-    const phase=cycle+(sign>0?PI:0);
-    const kx=lerp(x-12+sin(phase)*34*stride,x+74+sign*5,settle);
-    const ky=lerp(y+70,y-12+sign*5,settle);
-    const ankleX=lerp(x+Math.sin(phase-.28)*66*stride,kx+4+71*lean,settle);
-    const ankleY=lerp(489-27*Math.max(0,cos(phase))*stride,464-90*lean+sign*5,settle);
-    const leg='M'+x+' '+y+'L'+kx+' '+ky+'L'+ankleX+' '+ankleY;
-    line(leg,edge,53);line(leg,sign===1?'#342b4d':'#211e37',43);
-    line('M'+(kx-11)+' '+(ky-5)+'l22 -3 -8 9','#514066',4);
-    c.save();c.translate(ankleX,ankleY);c.rotate(lean*-1.3);
-    const foot=1-2*ease(t,.408,.49);
-    const toe=-20-24*Math.max(0,foot),heel=20+24*Math.max(0,-foot);
-    path('M-17 -12H17Q'+heel+' -7 '+heel+' 14H'+toe+'Q'+toe+' -6 -17 -12Z','#b8a3b9',edge,5);
-    line('M'+(toe+4)+' 8H'+(heel-4),'#f9d3bd',5);c.restore();
+  if(t<=.55)quilt();
+  const turned=turn>.5;
+  const [far,near]=turned?[pose.left,pose.right]:[pose.right,pose.left];
+  for(const leg of [far,near]){
+    const contact=1-ease(leg.floor-leg.ankle.y,17,55);
+    c.globalAlpha=contact;
+    oval(leg.ankle.x+leg.dir*10,leg.floor,30+10*contact,5,'#080618c4');
+    c.globalAlpha=1;
   }
-  c.save();c.translate(x,y);c.rotate(-1.51*lean-.075*(1-settle));
-  const swing=sin(cycle+.18)*.56*stride;
   function arm(back:boolean){
-    c.save();c.translate(back?9:-3,-88+breath);c.rotate(back?-swing:swing-.42*settle-.30*lean+.94*tuck);
-    const hand=back?14:28;
+    const shoulder=sin(PI*turn);
+    c.save();c.translate(back?8+30*shoulder:-4-35*shoulder,-88+breath);
+    c.rotate(back?-swing-.12*shoulder:swing+.12*shoulder-.42*sit-.30*lean+.94*tuck);
+    const hand=(back?13:16)*facing;
     path('M-22 7Q-20 -23 5 -26Q28 -22 26 19L23 46L'+(hand+17)+' 88L'+(hand-22)+' 99L-20 58Z',back?shade:cloth,edge,5);
     line('M-16 5Q-14 -15 4 -18L14 -12M-15 50L6 42L-6 56',back?cloth:light,5);
     c.translate(hand,97);
@@ -89,29 +115,43 @@ export function night(c:Ctx,sheet:CanvasImageSource,t:number,shot:Night){
     path('M-25 -12L16 -22L19 -6L-22 3Z',shade,edge,3);
     line('M-19 -9L12 -16',trim,3);c.restore();
   }
-  arm(true);
+  c.save();c.translate(x,y);c.rotate(tilt);
+  arm(true);c.restore();
+  trouser(pen,far,false,edge,rim);
+  trouser(pen,near,true,edge,rim);
+  c.save();c.translate(x,y);c.rotate(tilt);
   path('M-44 -8L-38 -82Q-34 -125 4 -126Q42 -121 47 -79L53 6Q-5 24 -46 10Z',cloth,edge,6);
   path('M-42 -63L22 -57L6 -46L44 -50L24 -26L-6 -20L34 -12L-34 -3Z',shade);
   line('M39 -81L46 -24M-36 6Q9 13 49 2',light,6);
   line('M-40 -81Q-25 -111 5 -112L26 -104',trim,4);
-  c.save();c.translate(0,-111+breath);c.rotate((1-lean)*.08+lean*.21);
-  if(walk<.98)c.scale(-1,1);
+  c.save();c.translate(0,-111+breath);c.rotate(.075-.11*sin(PI*sit)+lean*.135);
+  if(t<.423)c.scale(-1,1);
   const cell=Number((sheet as HTMLImageElement).width)/2;
-  const turn=Math.abs(t-.415);
-  const frame=turn<.017?0:turn<.036?1:turn<.051?2:3;
-  c.drawImage(sheet,(frame%2)*cell,Math.floor(frame/2)*cell,cell,cell,-92,-147,185,185);
-  if(t>.706){
+  const glance=Math.abs(t-.423);
+  const frame=glance<.028?0:glance<.044?1:glance<.062?2:3;
+  if(glance<.014){
+    // A centred back view connects the left and right three-quarter poses.
+    for(const side of [-1,1]){
+      c.save();c.scale(side,1);
+      c.drawImage(sheet,cell/2,0,cell/2,cell,-.5,-147,92.5,185);c.restore();
+    }
+    path('M-21 -102Q-12 -115 6 -114L21 -109L9 -101L16 -87L7 -91L-11 -75L-6 -95Z','#15112a');
+    path('M-15 -100L-6 -111L9 -110L2 -106L6 -100L-6 -90L-3 -102Z','#312352');
+  }else{
+    c.drawImage(sheet,(frame%2)*cell,Math.floor(frame/2)*cell,cell,cell,-92,-147,185,185);
+  }
+  if(t>.754){
     // Replace the open eye on the profile cell with a resting eyelid.
     path('M28 -30L41 -23L36 -14L29 -16Z','#f8a283');
     line('M29 -23Q32 -18 38 -19',edge,2.6);
   }
   c.restore();
-  c.save();if(walk<.98)c.scale(-1,1);
+  c.save();c.translate(-9*facing+9,0);
   path('M-45 -126Q-29 -107 24 -108L40 -100Q-12 -74 -51 -95L-65 -115Z',light,edge,5);
   line('M-58 -114Q-35 -88 24 -102',shade,6);
   c.restore();arm(false);c.restore();
   // The duvet slides from the foot of the bed, with a turned-back hem.
-  if(t>.52)quilt();
+  if(t>.55)quilt();
   function quilt(){
   const left=633-303*tuck,top=352-33*tuck+breath;
   c.save();c.translate(left,top);
@@ -140,7 +180,7 @@ export function night(c:Ctx,sheet:CanvasImageSource,t:number,shot:Night){
   box(0,0,960,540,ramp(320,0,450,460,'#1110376b','#17224c59','#101028a6'));
   // Three ascending wisps echo the handheld game's pixel alphabet.
   for(let j=0;j<3;j++){
-    const n=(t-.77)*3.5-j*.2;
+    const n=(t-.81)*4.25-j*.2;
     if(n<=0)continue;
     c.save();c.globalAlpha=dark*Math.min(n*7,1);c.translate(273+60*n,245-111*n);
     c.scale(.6+n,.6+n);line('M-8 -8H9L-8 9H9','#e6e4ff',4);c.restore();

@@ -4,7 +4,8 @@ import {useGuide} from './guide';
 import {floors,type Theme} from './career';
 import {lighting} from './materials';
 import {FloorArt} from './TowerScene';
-import {night,ease,type Night} from './night';
+import {night,type Night} from './night';
+import {nightMs,ease} from './bedtime';
 
 type Lift={kind:'lift';theme:Theme;from:number;to:number};
 export type Film=Night|Lift;
@@ -65,6 +66,7 @@ function Cabin({film}:{film:Lift}){
 export function Interlude({film,done}:{film:Film;done:()=>void}){
   const {L,tower,places}=useGuide(film.theme);
   const wrap=useRef<HTMLDivElement>(null),canvas=useRef<HTMLCanvasElement>(null);
+  const duration=film.kind==='lift'?2050:nightMs;
   const ground=L('RDC','G');
   const title=film.kind==='lift'?places[film.to-1]:L('Fin du jour ','Day ')+film.day+L('',' close');
   const label=film.kind==='lift'?tower+' · '+(floors[film.from-1]||ground)+' → '+(floors[film.to-1]||ground):L('Marché fermé','Market closed');
@@ -73,14 +75,14 @@ export function Interlude({film,done}:{film:Film;done:()=>void}){
     const counter=scene.querySelector('.indicator b');
     const image=new Image();
     if(film.kind==='night')image.src='./trader.webp';
-    const start=performance.now(),duration=film.kind==='lift'?2050:3450;
+    const start=performance.now();
     const reduce=window.matchMedia('(prefers-reduced-motion: reduce)');
     let handle=0,previous=0,stopped=false;
     function frame(now:number){
       if(stopped)return;
       const t=Math.min(1,(now-start)/duration);
       if(t>=1||reduce.matches){done();return}
-      if(now-previous>=1000/40){
+      if(now-previous>=1000/60-1){
         previous=now;
         scene.style.opacity=String(ease(t,0,.056)*(1-ease(t,.946,1)));
         if(film.kind==='night'){
@@ -99,9 +101,9 @@ export function Interlude({film,done}:{film:Film;done:()=>void}){
     document.addEventListener('keydown',escape);
     handle=requestAnimationFrame(frame);
     return ()=>{stopped=true;cancelAnimationFrame(handle);document.removeEventListener('keydown',escape)};
-  },[film,done,ground]);
+  },[film,done,ground,duration]);
   return <div className="cinema" data-film={film.kind} role="dialog" aria-label={title} aria-modal="true"
-    style={{'--duration':film.kind==='lift'?'2.05s':'3.45s'} as CSSProperties}>
+    style={{'--duration':duration+'ms'} as CSSProperties}>
     <div className="cinema-body" ref={wrap}>
       <div className="film-caption">
         {film.kind==='night'&&<Moon size={17}/>} {label}
