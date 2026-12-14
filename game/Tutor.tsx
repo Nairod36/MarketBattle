@@ -1,9 +1,9 @@
-import {useLayoutEffect,useRef,useState} from 'react';
+import {useLayoutEffect,useRef,useState,type RefObject} from 'react';
 import {X} from 'lucide-react';
 import {useGuide} from './guide';
 import type {BattleState as B} from './useBattle';
 
-export function Tutor({b}:{b:B}){
+export function Tutor({b,handler}:{b:B;handler:RefObject<((event:MouseEvent)=>void)|null>}){
   const {L,companies}=useGuide();
   const [index,next]=useState(0);
   const tip=useRef<HTMLDivElement>(null),ring=useRef<HTMLDivElement>(null);
@@ -41,6 +41,7 @@ export function Tutor({b}:{b:B}){
     const blocked=target==='place'&&!!el?.matches(':disabled');
     setUnavailable(blocked);
     if(blocked)el=find('close');
+    if(target==='positions'&&b.modal==='trade'&&b.online&&b.busy)return;
     if(!el||!note||!frame){stop(null);return}
     const control=el;
     const previous=control.getAttribute('aria-describedby');
@@ -76,12 +77,15 @@ export function Tutor({b}:{b:B}){
     function click(event:MouseEvent){
       const node=event.target as Element;
       if(note!.contains(node))return;
+      if((target==='side'||target==='preview')&&!node.closest('button'))return;
       if(control.contains(node)||target==='place'&&node.closest('[data-step="close"]')){
         if(index+1<steps.length)next(index+1);else stop(null);
       }else if(!node.closest('.qty,.size-range,.choose,.lens,.shelves,.language-switch')&&node.closest('button'))stop(null);
     }
     function escape(e:KeyboardEvent){if(e.key==='Escape')stop(null)}
-    document.addEventListener('click',click,true);
+    // Handle the tap in React's bubble phase, in the same batch as the
+    // control that opens the sheet. Native capture runs before that render.
+    handler.current=click;
     document.addEventListener('keydown',escape,true);
     return ()=>{
       if(previous)control.setAttribute('aria-describedby',previous);else control.removeAttribute('aria-describedby');
@@ -89,10 +93,10 @@ export function Tutor({b}:{b:B}){
       window.removeEventListener('resize',follow);
       document.removeEventListener('scroll',follow,true);
       document.removeEventListener('animationend',follow,true);
-      document.removeEventListener('click',click,true);
+      handler.current=null;
       document.removeEventListener('keydown',escape,true);
     };
-  },[index,target,b.modal,stop,steps.length]);
+  },[index,target,b.modal,b.online,b.busy,stop,steps.length,handler]);
   return <>
     <div ref={ring} className="tour-target" aria-hidden="true"/>
     <div ref={tip} className="tour-note">

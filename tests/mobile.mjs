@@ -98,12 +98,16 @@ try{
   assert.deepEqual((await read()).campaigns,equipped.campaigns);
   await shop.close();
   console.log('320px · preview pixels match purchase, Solo and expanded scene isolated on reload');
+  const checks=[];
+  try{
   const guide=await phone('fr-FR',360);
   await guide.emulateMedia({reducedMotion:'no-preference'});
   const tour=async selectors=>{
     let step=0;
     for(const selector of selectors){
-      await guide.locator('.tour-note b').filter({hasText:'· '+(++step)+'/'+selectors.length}).waitFor();
+      await guide.locator('.tour-note b').filter({hasText:'· '+(++step)+'/'+selectors.length}).waitFor({timeout:4500}).catch(async e=>{
+        console.error('Step',step,await guide.locator('.sheet h2,.tour-note').allTextContents(),errors);throw e
+      });
       const current=await guide.locator('[aria-describedby="mia-hint"]').getAttribute('data-step');
       assert.equal(current,selector.split(' ')[0]);
       const [id,child]=selector.split(' ');
@@ -143,6 +147,8 @@ try{
   await guide.close();
   console.log('360px · real tutorial actions, night, elevator up and down OK');
 
+  }catch(e){checks.push(e);console.error(e)}
+  try{
   // Separate browser contexts and a disposable SQLite database only.
   const firstPhone=await phone('fr-FR',360);
   const secondPhone=await phone('en-GB',390);
@@ -188,6 +194,8 @@ try{
   await firstPhone.locator('.scene .actors[data-prop="coffee"]').waitFor();
   await firstPhone.close();await secondPhone.close();
   console.log('390px · sign up, autosave, reload, second phone login, separate guest and logout OK');
+  }catch(e){checks.push(e);console.error(e)}
+  if(checks.length)throw checks[0];
   const a=await phone('fr-FR',320);
   await checkControls(a);
   await a.locator('.stock').first().tap();

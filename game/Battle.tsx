@@ -2,7 +2,7 @@
 import {useLocale,LanguageProvider,LanguageSwitch} from './Language';
 import {CareerHome,CareerHUD} from './CareerUI';
 import {useGuide} from './guide';
-import {useEffect} from 'react';
+import {useEffect,useRef} from 'react';
 import {CardButton,Race} from './CircuitUI';
 import {Studio,Forecast,Receipt} from './Studio';
 import {ChartCandlestick, Building2, Gamepad2, Swords, Settings, PieChart, Volume2, VolumeX,
@@ -145,10 +145,11 @@ function Game() {
   const {t,money,message,lang}=useLocale();
   const b=useBattle();
   const playing=b.active;
+  const tutorialClick=useRef<((event:MouseEvent)=>void)|null>(null);
   useEffect(()=>{
     document.documentElement.classList.toggle('still',!!b.save.motionOff);
   },[b.save.motionOff]);
-  return <div className={b.inCareer?'in-career '+b.career.theme:'classic-game'}>
+  return <div onClick={event=>tutorialClick.current?.(event.nativeEvent)} className={b.inCareer?'in-career '+b.career.theme:'classic-game'}>
     {b.film?<Interlude key={b.film.kind} film={b.film} done={b.finishFilm}/>:<>
     <Header b={b}/>
     {!b.modal&&!b.lesson&&b.account.status==='conflict'&&<button className="sync-warning" onClick={()=>b.show('account')}>
@@ -164,7 +165,7 @@ function Game() {
       </footer>
     </main>:<div className="backdrop"/>}
     <Panels b={b}/><Receipt b={b}/>
-    {b.lesson&&<Tutor b={b}/>}
+    {b.lesson&&<Tutor b={b} handler={tutorialClick}/>}
     {b.online && b.problem && !b.modal && <button className="connection" onClick={()=>b.show('duel')}>{message(b.problem)} · {t('Salon')}</button>}
     <div className={'toast '+(b.notice?'visible':'')} aria-live="polite">{message(b.notice)}</div>
     </>}
