@@ -64,7 +64,7 @@ export function League({b}:{b:B}){
       {!!played && !b.finished && <p className="warn">{t('Ce défi remplacera ta partie solo en cours.')}</p>}
       <button className="primary" onClick={()=>b.reset('solo',pick)}>{t('Défier {name}',{name:rivals[pick].name})} · {money(START,0)}</button>
     </>:<button className="primary" onClick={()=>b.show(null)}>{b.finished?t('Voir le résultat'):t('Retour au marché')}</button>}
-    <button className="text" onClick={()=>b.show('rules')}>{t('Comment jouer ?')}</button>
+    {b.active&&<button className="text" onClick={b.teach}>{t('Comment jouer ?')}</button>}
   </>;
 }
 
@@ -72,7 +72,7 @@ export function CardButton({b}:Props){
   const {t,cards}=useLocale();
   const {names}=useGuide(),extra=b.trip?.card;
   const n=deck.filter(c=>available(b.me,c)).length+(b.trip?bonusHand(b.career).length:0);
-  return <button className={'pocket '+(b.me.card??'')} onClick={()=>{b.show('cards');b.haptic(8)}} aria-label={t('Cartes tactiques · {n} disponibles',{n})}>
+  return <button data-step="cards" className={'pocket '+(b.me.card??'')} onClick={()=>{b.show('cards');b.haptic(8)}} aria-label={t('Cartes tactiques · {n} disponibles',{n})}>
     {extra?<Layers size={24}/>:b.me.card?<CardIcon card={b.me.card} size={30}/>:<><Layers size={22}/><i>{n}</i></>}
     {extra?names[extra]:b.me.card?cards[b.me.card].name:t('Cartes')}
   </button>;

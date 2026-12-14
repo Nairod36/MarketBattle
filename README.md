@@ -8,6 +8,14 @@ Jeu de bourse fictive en français et en anglais, conçu pour le téléphone. Ch
 
 Aucun cours réel, achat intégré ou retrait d’argent.
 
+## Retrouver sa progression
+
+Dans la version HTTPS, ouvre **Mon profil → Invité → Créer un compte**. Choisis un pseudo et un mot de passe d’au moins 12 caractères. Tiens-le à l’abri, la bêta ne propose pas de récupération par e-mail. La création copie la partie invitée. Les modifications suivantes sont enregistrées dans le compte. La partie invitée reste accessible après déconnexion sur cet appareil.
+
+Sur un autre téléphone, ouvre **Mon profil → Invité → Connexion** avec les mêmes identifiants. Le point vert du profil confirme la sauvegarde. Un point orange indique une mise à jour en cours. Si le point devient rouge, ouvre le compte pour vérifier la connexion ou choisir entre deux sauvegardes. Ce choix concerne toute la progression du compte. Les trois campagnes et le circuit Solo ont chacun leur inventaire. Les accès aux duels en direct restent dans l’onglet d’origine.
+
+En cas de coupure pendant le jeu, une copie des modifications en attente est conservée sur cet appareil si son navigateur l’autorise. Attends la confirmation de sauvegarde avant de changer d’appareil. Le fichier autonome et la version Wi-Fi HTTP se jouent en invité.
+
 ## Français / English
 
 Touche le globe **EN** ou **FR** en haut à droite du bureau pour changer de langue pendant une partie. Le choix est aussi disponible dans **Paramètres → Langue** et sur l’écran de passage du téléphone. Au premier lancement, le jeu utilise l’anglais si la langue du navigateur est l’anglais et le français dans les autres cas. Le navigateur mémorise le choix sur cet appareil si le stockage local est autorisé. Chaque joueur en ligne choisit sa langue indépendamment. Les chronomètres continuent de tourner.
@@ -38,13 +46,17 @@ L’**Ascenseur** permet de revisiter les pièces débloquées aux seuils de 0, 
 
 Le trader surveille son écran, tape sur le clavier, manipule la souris et se tourne vers son carnet. Touche l’un de ces trois objets pour lui proposer un geste. Un ordre déclenche une saisie au clavier et un pronostic un mouvement de souris. Le chat s’étire, quitte la table et revient quelques secondes plus tard. Une caresse retarde son départ.
 
-Touche le moniteur pour passer au titre suivant et le personnage pour accéder à la boutique. Les ordres manuels affichent le symbole, le sens et la quantité. Le personnage réagit aux résultats lors de la réouverture du marché.
+Touche le moniteur pour passer au titre suivant. La vue agrandie affiche le cours et la variation sous la scène. Touche le personnage pour accéder à la boutique en Carrière ou au vestiaire en Solo. Les ordres manuels affichent le symbole, le sens et la quantité. Le personnage réagit aux résultats lors de la réouverture du marché.
 
 La vue agrandie conserve la même animation. Celle-ci s’interrompt quand le bureau sort de l’écran ou que l’onglet est masqué. Les chronomètres des duels et des urgences continuent. Pour figer les personnages, choisis les animations réduites dans les paramètres ou sur ton appareil.
 
+Le bouton **Jour** et **Comment jouer ?** ouvrent le parcours guidé de Mia. Tu peux fermer la fiche sans passer d’ordre ou confirmer un véritable achat avec ta monnaie de jeu. En Carrière, le **Guide de carrière** permet d’essayer un objet sans le payer.
+
+À la clôture du jour en Solo, en Carrière et en duel local, le personnage rejoint le lit. À chaque changement de pièce dans la tour, la cabine affiche les étages traversés. Touche **Passer** ou utilise les animations réduites. Les duels en ligne restent jouables sans interruption pendant le chronomètre.
+
 ## Le circuit et les cartes
 
-Ouvre **Solo** pour examiner les rivaux et choisir un défi débloqué. Chacun commence à 100 $ et joue ses ordres avant le tirage des cours. Nox garde une réserve, Iris répartit ses achats et Kyo concentre son capital. Le bilan révèle la principale position de ton rival. Les trophées sont enregistrés sur cet appareil.
+Ouvre **Solo** pour examiner les rivaux et choisir un défi débloqué. Chacun commence à 100 $ et joue ses ordres avant le tirage des cours. Nox garde une réserve, Iris répartit ses achats et Kyo concentre son capital. Le bilan révèle la principale position de ton rival. Les trophées sont inclus dans la sauvegarde.
 
 En solo comme en duel, touche **Cartes** puis sélectionne et confirme ton choix. La carte est engagée jusqu’à la clôture. Tu peux jouer une seule carte par jour, une seule fois chacune sur les cinq journées. Les cartes sont gratuites et ne consomment aucun ordre.
 
@@ -73,7 +85,7 @@ bash deploy/ipvlan.sh 192.0.2.22 exemple.duckdns.org
 
 Teste ensuite sur un téléphone en données mobiles. Le mode IPvlan isole l’hôte. Un test depuis le VPS vers l’adresse du jeu peut donc échouer. En cas de problème de certificat, examine `docker logs --tail 25 marketbattle-https`. Sans argument de domaine, le script effectue un essai HTTP sur l’IP seule.
 
-Les conteneurs restent lancés quand tu quittes SSH. Aucun redémarrage automatique n’est activé, car un alias configuré sur l’hôte peut reprendre l’adresse lors d’un redémarrage. La base des salons est temporaire et la progression solo reste sur les appareils. Pour retirer cette bêta, vérifie les noms avec `docker ps -a`, puis retire exclusivement ses ressources. Omettre la première ligne pour une installation HTTP.
+Les conteneurs restent lancés quand tu quittes SSH. Aucun redémarrage automatique n’est activé, car un alias configuré sur l’hôte peut reprendre l’adresse lors d’un redémarrage. Dans cette installation temporaire, les comptes et les salons disparaissent au retrait du conteneur. Active les mises à jour automatiques ci-dessous pour utiliser le volume persistant avant de créer des comptes. Pour retirer cette bêta, vérifie les noms avec `docker ps -a`, puis retire exclusivement ses ressources. Omettre la première ligne pour une installation HTTP.
 
 ```bash
 docker container rm -f marketbattle-https
@@ -91,7 +103,7 @@ Le VPS suit uniquement la branche publique `main` de `Nairod36/MarketBattle`. Il
 
 À chaque changement, le service télécharge le commit précis, reconstruit le client avec `npm ci` et `npm run build`, lance les tests et essaie l’image hors réseau. Il ouvre la nouvelle version sur un deuxième port interne et vérifie son identifiant ainsi que la création d’un salon. Caddy change de destination après ces contrôles. Le service vérifie ensuite la version derrière HTTPS et rétablit la précédente si ce contrôle échoue. Un commit en échec est réessayé après dix minutes. Un nouveau commit est traité dès la vérification suivante. Les onglets de jeu déjà ouverts ne sont pas rechargés de force.
 
-Les salons passent du stockage temporaire à un volume Docker nommé `marketbattle-rooms`. Les deux versions utilisent les mêmes données. Conserve les changements de schéma SQLite compatibles avec la version précédente. Le retour arrière s’applique au code, sans restaurer une ancienne base. L’accès en écriture à `main` permet de publier du code sur le jeu. Le programme de déploiement privilégié reste fixé dans `/opt/marketbattle-auto` et ne se remplace pas lui-même au fil des pushs.
+Les salons et les sauvegardes de compte passent du stockage temporaire à un volume Docker nommé `marketbattle-rooms`. Les deux versions utilisent les mêmes données. Conserve les changements de schéma SQLite compatibles avec la version précédente. Le retour arrière s’applique au code, sans restaurer une ancienne base. L’accès en écriture à `main` permet de publier du code sur le jeu. Le programme de déploiement privilégié reste fixé dans `/opt/marketbattle-auto` et ne se remplace pas lui-même au fil des pushs.
 
 Pour vérifier la version, ouvre `/version.txt` sur le domaine du jeu. Pour contrôler le déploiement sur le VPS, utilise les commandes suivantes.
 
@@ -128,7 +140,7 @@ Pour arrêter uniquement ce jeu, exécute `sudo systemctl disable --now marketba
 4. Sur le premier appareil, touche **Duel** puis **Créer un salon**. Sur le second, saisis le code de six caractères dans **Duel** et touche **Rejoindre**.
 5. Laisse tourner le serveur jusqu’à la fin. Pour l’arrêter, utilise Ctrl+C.
 
-La commande `node server.mjs` réserve le serveur à l’ordinateur. L’adresse par défaut est `http://localhost:3000`. Les variables HOST, PORT et DB_PATH règlent le service. Pour une installation sur l’écran d’accueil, héberge le serveur derrière HTTPS puis utilise le menu du navigateur. Un simple hébergement de fichiers statiques ne fournit pas l’API des duels.
+La commande `node server.mjs` réserve le serveur à l’ordinateur. L’adresse par défaut est `http://localhost:3000`. Les variables HOST, PORT et DB_PATH règlent le service. Pour une installation sur l’écran d’accueil, héberge le serveur derrière HTTPS puis utilise le menu du navigateur. L’API des duels et des comptes requiert le serveur Node. Les comptes nécessitent HTTPS ou localhost. Le serveur reconnaît le proxy HTTPS local de la bêta.
 
 ## Faire ses premiers pas
 
@@ -157,4 +169,4 @@ Le dossier contient les sources et une version compilée prête à servir. Pour 
 
 Lance `node --test tests/*.test.mjs` pour vérifier le jeu et le serveur. Après une modification de l’interface, lance `npm install` puis `npm run build` pour régénérer `web/` et `Jouer.html`.
 
-Cette version vise les parties privées entre amis. Les profils sont locaux. Le serveur ne fournit ni comptes permanents, ni classement public, ni protection contre les abus d’un service ouvert au public.
+Les comptes sont stockés dans les tables SQLite mb_users et mb_sessions de la base des salons. Le mot de passe est dérivé avec scrypt et un sel aléatoire. La session dure 30 jours. Le serveur ne conserve qu’une empreinte du jeton. Le client fournit sa progression hors ligne, le serveur vérifie sa structure et sa révision. Cette progression ne doit pas servir à établir un classement compétitif public. Les duels en ligne continuent de valider leurs ordres sur le serveur.

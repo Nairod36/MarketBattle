@@ -183,14 +183,14 @@ export function Store({b}:Props){
       <strong>{campaign.city}</strong>
       <span><Wallet size={15}/>{money(c.trip?value(c.trip.players[0],c.trip.market):c.bank)}</span><span><Star size={15}/>{c.points}</span>
     </div>
-    <nav className="store-tabs">{labels.map((label,i)=><button key={i} aria-pressed={tab===i} onClick={()=>{
+    <nav className="store-tabs">{labels.map((label,i)=><button key={i} data-step={i===1?'props':undefined} aria-pressed={tab===i} onClick={()=>{
       set(i);choose((['ember','coffee','coupon','grant'] as const)[i]);
     }}>{label}</button>)}</nav>
     {print?<div className="card-stage">
       <Print id={id}/>
       <div><strong>{names[id]}</strong><small>{s.slot==='card'?L('Une fois par contrat','Once per contract'):L('Bonus permanent','Permanent boost')}</small></div>
     </div>:<Fitting b={b} slot={s.slot} look={previewLook(b.look,id)} name={names[id]}/>}
-    <div className="shelves">{(Object.keys(shop) as Item[]).filter(key=>sections[tab].includes(shop[key].slot)).map(key=>
+    <div className="shelves" data-step="preview">{(Object.keys(shop) as Item[]).filter(key=>sections[tab].includes(shop[key].slot)).map(key=>
       <button key={key} data-item={key} aria-pressed={key===id} onClick={()=>choose(key)}>
         {print?<Print id={key}/>:<Sample b={b} look={previewLook(b.look,key)} slot={shop[key].slot}/>}
         <strong>{names[key]}</strong>

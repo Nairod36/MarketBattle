@@ -65,8 +65,8 @@ export function CareerHome({b}:Props){
     </section>
     <section className="estate-menu">
       <div className="estate-nav">
-        <button onClick={()=>b.show('tower')}><Building2/>{L('Ascenseur','Elevator')}</button>
-        <button onClick={()=>b.show('store')}><ShoppingBag/>{L('Boutique','Shop')}</button>
+        <button data-step="lift" onClick={()=>b.show('tower')}><Building2/>{L('Ascenseur','Elevator')}</button>
+        <button data-step="shop" onClick={()=>b.show('store')}><ShoppingBag/>{L('Boutique','Shop')}</button>
         <button onClick={()=>b.show('ledger')}><ChartNoAxesCombined/>{L('Bilan','History')}</button>
       </div>
       <div className="brief panel">
@@ -77,12 +77,12 @@ export function CareerHome({b}:Props){
           c.owner?L('Toute la tour est à toi. Un seul ordre suffit pour toucher tes loyers à la clôture du contrat.','You own the whole tower. Place a trade to collect rent at the end of the contract.'):
           !c.played?L('Pars de 40 $, monte six paliers et achète le bâtiment. Chaque campagne a sa propre sauvegarde.','Start with $40, climb six ranks and buy the building. Each campaign saves separately.'):
           L('Les gains et pertes suivent ta campagne.','Profits and losses stay in this campaign.')}</small>
-        <button className="primary" onClick={()=>r?b.resume():b.show('contracts')}>
+        <button data-step="contract" className="primary" onClick={()=>r?b.resume():b.show('contracts')}>
           {r?L('Reprendre · Jour ','Resume · Day ')+r.market.day:L('Choisir un contrat','Choose a contract')}<ArrowRight size={21}/>
         </button>
         {b.level===6&&!c.owner&&!r&&<button className="text up" onClick={()=>b.show('tower')}><KeyRound/>{L('Acheter la tour','Buy the tower')}</button>}
       </div>
-      <button className="estate-tip" onClick={()=>b.show('rules')}><NotebookPen size={16}/>{L('Guide de carrière','Career guide')}</button>
+      <button className="estate-tip" onClick={b.teach}><NotebookPen size={16}/>{L('Guide de carrière','Career guide')}</button>
     </section>
   </main>;
 }
@@ -230,17 +230,6 @@ function Settlement({b}:Props){
     {rescue>0&&<div className="line">{L('Aide de reprise','Recovery grant')}<b>+{money(rescue)}</b></div>}
     <button className="primary" onClick={()=>b.show(null)}>{L('Retour à la tour','Back to the tower')}<ArrowRight/></button>
     <button className="text" onClick={()=>b.show('store')}><ShoppingBag size={19}/>{L('Boutique','Shop')}</button>
-  </>;
-}
-export function CareerGuide({b}:Props){
-  const {L,campaign}=useGuide(b.career.theme);
-  return <>
-    <h3>{campaign.tower} · {campaign.style}</h3><p>{campaign.passive} {campaign.skill} · {campaign.effect}</p>
-    <p>{L('Chaque campagne a son capital, ses achats et ses étages. Signe des contrats de cinq jours. Atteins la cible et remplis la condition du contrat pour gagner la prime. Une série ajoute 1 $ par victoire précédente, jusqu’à 5 $.','Each campaign has its own balance, purchases and floors. Sign five-day contracts. Reach your target and meet the contract condition to earn the reward. Win streaks add $1 per prior win, up to $5.')}</p>
-    <p>{L('Touche une entreprise pour acheter ou vendre. Lis les nouvelles de Mia et prédis la hausse ou la baisse. Le moniteur change de titre au toucher. Touche le personnage pour changer de tenue.','Tap a company to trade. Read Mia’s news and predict up or down. Tap the monitor to cycle stocks or the trader to change outfits.')}</p>
-    <p>{L('Au jour 2 puis au jour 4, choisis un talent aléatoire pour le reste du contrat. Les talents disparaissent à la fin, tes achats restent. Les cartes sont utilisables une fois par contrat, une seule par jour.','On days 2 and 4, draft a talent for the rest of the contract. Talents expire, purchases stay. Play each card once per contract, one per day.')}</p>
-    <p>{L('Quêtes, urgences et bons pronostics rapportent de l’XP. Un contrat avec au moins un ordre rapporte aussi 30 XP. Tu reçois un point par tranche de 25 XP du contrat et deux points en cas de réussite. Dépenser des points ne retire pas d’XP.','Quests, rushes and correct predictions earn XP. Place a trade to earn another 30 XP at settlement. Each 25 XP per contract earns a point, plus two for success. Spending points never reduces XP.')}</p>
-    <p>{L('Après le jour 5, tes actions sont converties en argent fictif. Les pertes te suivent, avec un minimum de 20 $ garanti. À 3 300 XP, tu peux acheter la tour pour 180 $ et toucher 6 $ par contrat avec ordre.','After day 5, holdings convert to play money. Losses carry over with a $20 minimum. At 3,300 XP you can buy the tower for $180 and collect $6 per contract with a trade.')}</p>
   </>;
 }
 export const careerPanels={contracts:Contracts,store:Store,tower:Tower,ledger:Ledger,settlement:Settlement,runInfo:ActiveContract};

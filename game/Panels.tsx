@@ -1,11 +1,13 @@
 import {useLocale,LanguageOptions,LanguageSwitch} from './Language';
 import {useState,useEffect,useRef,type ReactNode} from 'react';
 import {AlarmClock,Check,ChevronRight,CircleHelp,Minus,Plus,RotateCcw,Share2,Smartphone,Swords,Trophy,Volume2,VolumeX,X,Zap,Wifi,Vibrate,Clapperboard} from 'lucide-react';
+import {Account,ProfileLink} from './Account';
 import {Wardrobe} from './Shop';
-import {careerPanels,CareerGuide,CareerHand,CareerTrade,EffectLine,PowerDraft} from './CareerUI';
+import {careerPanels,CareerHand,CareerTrade,EffectLine,PowerDraft} from './CareerUI';
 import {useGuide} from './guide';
 import {CardHand,League,RivalReport,SecondStory} from './CircuitUI';
 import {victory} from './circuit';
+import {QuoteStrip} from './Monitor';
 import {Studio,Recap,Bits,Counter} from './Studio';
 import {Pixel,Badge,Graph} from './Art';
 import {timer} from './format';
@@ -18,7 +20,7 @@ function Sheet({children,title,close,wide}:{children:ReactNode;title:string;clos
   useEffect(()=>{
     const old=document.activeElement as HTMLElement|null;
     const wrap=ref.current!;
-    wrap.focus();
+    if(!wrap.contains(document.activeElement))wrap.focus({preventScroll:true});
     const prev=document.body.style.overflow;
     document.body.style.overflow='hidden';
     function keys(e:KeyboardEvent){
@@ -30,12 +32,12 @@ function Sheet({children,title,close,wide}:{children:ReactNode;title:string;clos
       }
     }
     document.addEventListener('keydown',keys);
-    return ()=>{document.body.style.overflow=prev;document.removeEventListener('keydown',keys);old?.focus({preventScroll:true});};
+    return ()=>{document.body.style.overflow=prev;document.removeEventListener('keydown',keys);if(!document.getElementById('mia-hint'))old?.focus({preventScroll:true});};
   },[]);
   return <div className={'shade '+(!close?'locked':'')} onClick={e=>{if(e.target===e.currentTarget)close?.()}}
     onKeyDown={e=>{if(e.key==='Escape')close?.();}}>
     <div role="dialog" aria-modal={true} aria-label={title} tabIndex={-1} ref={ref} className={'sheet panel '+(wide?'wide':'')}>
-      {close && <button aria-label={t('Fermer')} className="icon close" onClick={close}><X/></button>}
+      {close && <button aria-label={t('Fermer')} className="icon close" data-step="close" onClick={close}><X/></button>}
       {!wide && (close?<h2>{title}</h2>:<div className="locked-title"><h2>{title}</h2><LanguageSwitch/></div>)}
       {children}
     </div>
@@ -62,7 +64,7 @@ function Trade({b}:{b:B}){
     {!!signal && <div className="insight"><b className={signal>0?'up':'down'}>{signal>0?'↗':'↘'} {m.news.asset===id?'Mia':t('Écho')}</b>
       {m.news.asset===id?briefs[id][m.news.up?0:1]:event?.headline}</div>}
     <div className="line"><span>{t('Liquidités')} <b>{money(me.cash)}</b></span><span>{t('En main')} <b>{held}</b></span></div>
-    <div className="choose">
+    <div className="choose" data-step="side">
       <button aria-pressed={buy} onClick={()=>{side(true);quantity(1)}}>{t('Acheter')}</button>
       <button aria-pressed={!buy} className="sell" onClick={()=>{side(false);quantity(1)}}>{t('Vendre')}</button>
     </div>
@@ -79,7 +81,7 @@ function Trade({b}:{b:B}){
     </div>}
     {b.trip&&<CareerTrade b={b} buy={buy} qty={qty}/>}
     <div className="line">{t('Solde après l’ordre')} <b>{money(me.cash+(limit?(buy?-subtotal:subtotal):0))}</b></div>
-    <button className={buy?'primary':'primary red'} disabled={b.busy || !!message || qty>limit || (b.online && !b.seconds)}
+    <button data-step="place" className={buy?'primary':'primary red'} disabled={b.busy || !!message || qty>limit || (b.online && !b.seconds)}
       onClick={()=>b.act({kind:'trade',order:{asset:id,qty,side:buy?'buy':'sell'}})}>
       {message || label+' · '+money(subtotal)}
     </button>
@@ -179,15 +181,16 @@ function Profile({b}:{b:B}){
   const s=b.save;
   return <>
     <div className="result"><span className="avatar"><Pixel name="avatar" size={56}/></span><h3>{t('Niveau')} {1+Math.floor(b.totalXP/200)}</h3><p>{b.totalXP%200} / 200 XP</p></div>
+    <ProfileLink b={b}/>
     <div className="line">{t('Trophées du circuit')}<b>{b.medals.length} / 3</b></div>
     <div className="line">{t('Parties terminées')}<b>{s.played}</b></div>
     <div className="line">{t('Meilleur capital final')}<b>{s.best?money(s.best):'—'}</b></div>
     <div className="line">{t('Duels en ligne gagnés')}<b>{s.wins}</b></div>
     <div className="line">{t('Pots reçus en ligne')}<b>{money(s.earned)}</b></div>
-    <small>{t('Progression sur cet appareil. L’XP des parties en cours est créditée à la clôture.')}</small>
+    {!b.account.user&&<small>{t('Progression sur cet appareil. L’XP des parties en cours est créditée à la clôture.')}</small>}
   </>
 }
-function sheetTitles(t:ReturnType<typeof useLocale>['t']){return {league:t('Circuit solo'),cards:t('Cartes tactiques'),recap:t('Dernière clôture'),trade:t('Passer un ordre'),profile:t('Mon profil'),quests:t('Quêtes et urgences'),duel:t('Duel'),news:t('Flash info de Mia'),settings:t('Paramètres'),rules:t('Comment jouer ?'),skip:t('Passer sans ordre ?'),reset:t('Recommencer ?'),scene:t('Salle de marché'),orders:t('Mon portefeuille'),leave:t('Quitter le salon ?')};}
+function sheetTitles(t:ReturnType<typeof useLocale>['t']){return {league:t('Circuit solo'),cards:t('Cartes tactiques'),recap:t('Dernière clôture'),trade:t('Passer un ordre'),profile:t('Mon profil'),quests:t('Quêtes et urgences'),duel:t('Duel'),news:t('Flash info de Mia'),settings:t('Paramètres'),skip:t('Passer sans ordre ?'),reset:t('Recommencer ?'),scene:t('Salle de marché'),orders:t('Mon portefeuille'),leave:t('Quitter le salon ?')};}
 export function Panels({b}:{b:B}){
   const {t,briefs,goals,L}=useGuide();
   const {modal:key,show,day,market:m,me}=b;
@@ -213,6 +216,7 @@ export function Panels({b}:{b:B}){
     return null;
   }
   const extraTitles={tower:L('Ascenseur','Elevator'),contracts:L('Choisis ton contrat','Choose a contract'),store:L('Boutique','Shop'),ledger:L('Bilan de carrière','Career history'),runInfo:L('Contrat en cours','Current contract'),settlement:L('Bilan du contrat','Contract results')};
+  if(key==='account')return <Sheet title={L('Mon compte','My account')} close={b.account.status==='loading'?undefined:close}><Account b={b}/></Sheet>;
   if(key==='wardrobe'&&b.mode==='solo')return <Sheet title={L('Vestiaire solo','Solo wardrobe')} close={close}><Wardrobe b={b}/></Sheet>;
   if(b.inCareer&&Object.hasOwn(careerPanels,key)){
     const page=key as keyof typeof careerPanels,Body=careerPanels[page];
@@ -220,7 +224,7 @@ export function Panels({b}:{b:B}){
   }
   const news=m.news, company=companies[news.asset];
   return <Sheet key={key} title={sheetTitles(t)[key as keyof ReturnType<typeof sheetTitles>]} close={close} wide={key==='scene'}>
-    {key==='scene' && <div className={'scene panorama day-'+day}><Studio b={b} expanded/></div>}
+    {key==='scene' && <><div className={'scene panorama day-'+day}><Studio b={b} expanded/></div><QuoteStrip b={b} expanded/></>}
     {key==='recap' && <><RivalReport b={b}/><Recap p={me} market={m}/><EffectLine effect={b.trip?.effects.at(-1)}/></>}
     {key==='league' && <League b={b}/>}
     {key==='cards' && (b.trip?<CareerHand b={b}/>:<CardHand b={b}/>)}
@@ -232,7 +236,7 @@ export function Panels({b}:{b:B}){
       <div className="callout"><span className="portrait"/><p>{briefs[news.asset][news.up?0:1]}</p></div>
       <p>{t(news.up?'Cette nouvelle pourrait faire monter le cours de {name} à la clôture. Le marché peut encore te surprendre.':'Cette nouvelle pourrait faire baisser le cours de {name} à la clôture. Le marché peut encore te surprendre.',{name:company.name})}</p>
       <SecondStory b={b}/>
-      <button className="primary" onClick={()=>b.inspect(news.asset)}>{t('Voir {name}',{name:company.name})}</button>
+      <button data-step="quote" className="primary" onClick={()=>b.inspect(news.asset)}>{t('Voir {name}',{name:company.name})}</button>
       <button className="text" onClick={()=>{b.recall();close()}}><RotateCcw size={16}/>{t('Rejouer le flash')}</button>
     </>}
     {key==='quests' && <>
@@ -242,29 +246,18 @@ export function Panels({b}:{b:B}){
       <div className="callout"><AlarmClock/><div><b>{t('Urgences · +30 XP')}</b>
         <p>{urgency(m)?me.rush.includes(day)?t('Défi réussi !'):b.rushLeft?t('Achète une action {ticker} dans les {seconds} s.',{ticker:company.ticker,seconds:b.rushLeft}):t('Temps écoulé.'):t('Aux jours 2 et 4, tu as 30 secondes pour acheter l’action annoncée par Mia.')}</p>
       </div></div>
-      {urgency(m) && !me.rush.includes(day) && b.rushLeft>0 && <button className="primary" onClick={()=>b.inspect(news.asset)}>{t('Voir {name}',{name:company.name})} · {timer(b.rushLeft)}</button>}
+      {urgency(m) && !me.rush.includes(day) && b.rushLeft>0 && <button data-step="quote" className="primary" onClick={()=>b.inspect(news.asset)}>{t('Voir {name}',{name:company.name})} · {timer(b.rushLeft)}</button>}
     </>}
     {key==='settings' && <>
+      <ProfileLink b={b}/>
       <LanguageOptions/>
       <button className="line opt" onClick={b.toggleSound}>{b.save.audio?<Volume2/>:<VolumeX/>}{t('Effets sonores')}<b>{b.save.audio?t('Activés'):t('Désactivés')}</b></button>
       <button className="line opt" onClick={()=>b.patch({motionOff:!b.save.motionOff})}><Clapperboard/>Animations<b>{b.save.motionOff?t('Réduites'):t('Activées')}</b></button>
       {typeof navigator!=='undefined' && 'vibrate' in navigator && <button className="line opt" onClick={()=>b.patch({hapticsOff:!b.save.hapticsOff})}><Vibrate/>{t('Vibrations')}<b>{b.save.hapticsOff?t('Désactivées'):t('Activées')}</b></button>}
-      <button className="line opt" onClick={()=>show('rules')}><CircleHelp/>{t('Comment jouer ?')}<ChevronRight/></button>
+      <button className="line opt" onClick={b.teach}><CircleHelp/>{t('Comment jouer ?')}<ChevronRight/></button>
       <button className="line opt" onClick={()=>show('profile')}><Trophy/>{t('Mon profil')}<ChevronRight/></button>
       {b.inCareer?<button className="line opt" onClick={()=>b.go('career')}><Trophy/>{L('Revenir à la tour','Back to the tower')}</button>:<button className="line opt warn" onClick={()=>show(b.online?'leave':'reset')}><RotateCcw/>{b.online?t('Quitter le salon'):t('Recommencer la partie')}</button>}
       <small>{t('Pour installer le jeu, ouvre le menu de ton navigateur ou le menu de partage et choisis « Sur l’écran d’accueil ».')}</small>
-    </>}
-    {key==='rules' && b.inCareer&&<><CareerGuide b={b}/><button className="primary" onClick={close}>{t('Compris')}</button></>}
-    {key==='rules' && !b.inCareer && <>
-      <div className="callout"><Pixel name="coin"/><p>{t('Tu pars avec')} <b>{t('100 $ fictifs')}</b>{t('. En solo, dépasse ton rival et atteins au moins 110 $ en cinq jours. En duel, le meilleur portefeuille rafle les 200 $.')}</p></div>
-      <p><b>{t('Lis le flash de Mia.')}</b> {t('Il influence la prochaine clôture sans garantir la direction du cours.')}</p>
-      <p><b>{t('Repère l’écho.')}</b> {t('Dès le jour 2, une seconde entreprise reçoit une nouvelle. Les flèches indiquent son effet probable. Touche le titre pour lire l’info et voir la fourchette des résultats possibles.')}</p>
-      <p><b>{t('Joue tes cartes.')}</b> {t('Bouclier amortit une perte, Turbo récompense un bon pronostic et Trio favorise la diversification. Une seule par jour, chacune une fois par partie.')}</p>
-      <p><b>{t('Hausse ou baisse ?')}</b> {t('Prédis le mouvement du titre annoncé par Mia. Les bons pronostics consécutifs valent 15, 30 puis 45 XP. Un pronostic est définitif et gratuit.')}</p>
-      <p><b>{t('Touche une entreprise')}</b> {t('pour acheter ou vendre. Tu as trois ordres par jour, sans frais. Les courbes montrent les séances passées.')}</p>
-      <p><b>{t('Termine ton tour')}</b> {t('pour faire évoluer les cours. Ton capital inclut les liquidités et la valeur de tes actions, même invendues.')}</p>
-      <p>{t('En ligne, le jour se termine dès que les deux joueurs valident ou après 90 secondes. Les quêtes donnent de l’XP, sans modifier le score.')}</p>
-      <button className="primary" onClick={close}>{t('Compris')}</button>
     </>}
     {key==='skip' && <><p>{t('Tu n’as passé aucun ordre aujourd’hui. Tes positions resteront inchangées jusqu’à la clôture.')}</p>
       <button className="primary" disabled={b.busy} onClick={()=>b.act({kind:'end'})}>{t('Valider sans ordre')}</button>

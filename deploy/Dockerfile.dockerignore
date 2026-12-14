@@ -5,9 +5,13 @@
 game/*
 !game/engine.ts
 !game/rooms.ts
+!game/outfit.ts
+!game/career.ts
+!game/progress.ts
 !local/
 local/*
 !local/db.mjs
+!local/accounts.mjs
 !drizzle/
 drizzle/*
 !drizzle/0000_rooms.sql

@@ -15,6 +15,7 @@ const server=createServer(async (req,res)=>{
   const fail=(status)=>{res.writeHead(status);res.end();};
   try {
     const url=new URL(req.url,'http://localhost');
+    if(url.pathname==='/api/account')return await db.account(req,res);
     if(url.pathname==='/api/duel'){
       if(req.method!=='POST')return fail(405);
       const chunks=[];let bytes=0;

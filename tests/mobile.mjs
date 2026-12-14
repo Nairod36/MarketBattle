@@ -98,6 +98,96 @@ try{
   assert.deepEqual((await read()).campaigns,equipped.campaigns);
   await shop.close();
   console.log('320px · preview pixels match purchase, Solo and expanded scene isolated on reload');
+  const guide=await phone('fr-FR',360);
+  await guide.emulateMedia({reducedMotion:'no-preference'});
+  const tour=async selectors=>{
+    let step=0;
+    for(const selector of selectors){
+      await guide.locator('.tour-note b').filter({hasText:'· '+(++step)+'/'+selectors.length}).waitFor();
+      const current=await guide.locator('[aria-describedby="mia-hint"]').getAttribute('data-step');
+      assert.equal(current,selector.split(' ')[0]);
+      const [id,child]=selector.split(' ');
+      await guide.locator('[data-step="'+id+'"]'+(child?' '+child:'')).first().tap();
+    }
+    await guide.locator('.tour-note').waitFor({state:'detached'});
+  };
+  await tap(guide,'.day');
+  await tour(['monitor','news','quote','side button','place','positions','market','cards','close','closeDay']);
+  await guide.locator('[data-film="night"]').waitFor();
+  await guide.waitForFunction(()=>{
+    const c=document.querySelector('.film-world canvas');
+    return c&&c.getContext('2d').getImageData(200,400,1,1).data[3]>0;
+  });
+  assert.equal((await saved(guide)).market.day,2);
+  await tap(guide,'.skip-film');
+  await tap(guide,'.sheet .primary');
+  await button(guide,'Carrière');
+  await tap(guide,'.estate-tip');
+  await tour(['monitor','lift','close','shop','props','preview [data-item="droid"]','close','contract']);
+  await button(guide,'Fermer');
+  await guide.evaluate(()=>{
+    const s=JSON.parse(localStorage.getItem('marketbattle-v1'));
+    s.campaigns.london.rep=800;
+    localStorage.setItem('marketbattle-v1',JSON.stringify(s));
+  });
+  await guide.reload();
+  await tap(guide,'[data-step="lift"]');
+  await guide.locator('.lift button:enabled').first().tap();
+  await guide.locator('.indicator b').filter({hasText:'5'}).waitFor();
+  await guide.locator('.cinema').waitFor({state:'detached'});
+  await tap(guide,'[data-step="lift"]');
+  await guide.locator('.lift button:enabled').last().tap();
+  await guide.locator('[data-film="lift"]').waitFor();
+  await tap(guide,'.skip-film');
+  await guide.locator('.floor-sign').filter({hasText:'RDC'}).waitFor();
+  await guide.close();
+  console.log('360px · real tutorial actions, night, elevator up and down OK');
+
+  // Separate browser contexts and a disposable SQLite database only.
+  const firstPhone=await phone('fr-FR',360);
+  const secondPhone=await phone('en-GB',390);
+  const name='tester_'+Math.random().toString(36).slice(2);
+  const password=crypto.randomUUID();
+  async function enter(p,create){
+    await tap(p,'.profile');
+    await tap(p,'button.cloud-link');
+    if(create)await button(p,'Créer un compte');
+    await p.locator('.sign-in input[name=username]').fill(name);
+    await p.locator('.sign-in input[name=password]').fill(password);
+    await tap(p,'.sign-in .primary');
+    await p.locator('.sync-led.saved').waitFor();
+  }
+  await firstPhone.locator('.stock').first().tap();
+  await tap(firstPhone,'.sheet .primary');
+  await enter(firstPhone,true);
+  await button(firstPhone,'Carrière');
+  await button(firstPhone,'Boutique');
+  await button(firstPhone,'Bureau');
+  await tap(firstPhone,'.sheet .primary');
+  await button(firstPhone,'Fermer');
+  await firstPhone.locator('.scene .actors[data-prop="coffee"]').waitFor();
+  await firstPhone.locator('.sync-led.saved').waitFor();
+  await firstPhone.reload();
+  await firstPhone.locator('.sync-led.saved').waitFor();
+  await firstPhone.locator('.scene .actors[data-prop="coffee"]').waitFor();
+  await enter(secondPhone,false);
+  await secondPhone.locator('.scene .actors[data-prop="coffee"]').waitFor();
+  await button(secondPhone,'Solo');
+  await secondPhone.locator('.scene .actors[data-prop="bare"]').waitFor();
+  assert.equal(await secondPhone.locator('.tabs .number').innerText(),'1');
+  await secondPhone.locator('.sync-led.saved').waitFor();
+  await tap(secondPhone,'.profile');
+  await tap(secondPhone,'button.cloud-link');
+  await button(secondPhone,'Sign out');
+  await secondPhone.locator('.sync-led').waitFor({state:'detached'});
+  await button(secondPhone,'Career');
+  await secondPhone.locator('.scene .actors[data-prop="bare"]').waitFor();
+  await firstPhone.reload();
+  await firstPhone.locator('.sync-led.saved').waitFor();
+  await button(firstPhone,'Carrière');
+  await firstPhone.locator('.scene .actors[data-prop="coffee"]').waitFor();
+  await firstPhone.close();await secondPhone.close();
+  console.log('390px · sign up, autosave, reload, second phone login, separate guest and logout OK');
   const a=await phone('fr-FR',320);
   await checkControls(a);
   await a.locator('.stock').first().tap();

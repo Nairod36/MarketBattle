@@ -11,6 +11,8 @@ import {ChartCandlestick, Building2, Gamepad2, Swords, Settings, PieChart, Volum
 import {Badge,Brand,Pixel,Graph} from './Art';
 import {DAYS,TARGET,companies,change,last,count,urgency,questProgress} from './engine';
 import {useBattle,type BattleState as B} from './useBattle';
+import {Interlude} from './Interlude';
+import {Tutor} from './Tutor';
 import {Panels} from './Panels';
 import {timer} from './format';
 
@@ -25,7 +27,7 @@ function Header({b}:{b:B}){
     </nav>
     <div className="options">
       <button className="profile" aria-label={t('Mon profil')} onClick={()=>b.show('profile')}>
-        <span className="avatar"><Pixel name="avatar" size={38}/></span>
+        <span className="avatar"><Pixel name="avatar" size={38}/></span>{b.account.user&&<i className={'sync-led '+b.account.status}/>} 
         <span className="level">{t('Niv.')} {1+Math.floor(b.totalXP/200)}<span className="xpbar"><i style={{width:(b.totalXP%200)/2+'%'}}/></span></span>
       </button>
       <button className="icon desktop" aria-label={b.save.audio?t('Couper le son'):t('Activer le son')} onClick={b.toggleSound}>{b.save.audio?<Volume2/>:<VolumeX/>}</button>
@@ -42,7 +44,7 @@ function Desk({b}:{b:B}){
       <Studio key={day+'-'+b.seat+'-'+b.mode} b={b}/>
       {urgency(m) && b.rushLeft>0 && !b.me.rush.includes(day) && <button className="panic" onClick={()=>b.show("quests")}><AlarmClock size={16}/>{t('Urgence')} · {companies[n.asset].ticker} · {timer(b.rushLeft)}</button>}
       <div className="scene-top">
-        <button className="day" onClick={()=>b.show('rules')} aria-label={t('Jour {day} sur {days}. Règles du jeu',{day,days:DAYS})}>
+        <button className="day" onClick={b.teach} aria-label={t('Jour {day} sur {days}. Règles du jeu',{day,days:DAYS})}>
           <Pixel name="sun" size={22}/>{t('Jour')} {day} <span>/ {DAYS}</span>
           <i>{Array.from({length:DAYS},(_,i)=><em key={i} className={i<day?'lit':''}/>)}</i>
         </button>
@@ -52,7 +54,7 @@ function Desk({b}:{b:B}){
       {(b.local||b.online) && <button className="versus" onClick={()=>b.show('duel')}><Swords size={16}/>{t('Joueur')} {b.seat+1} {b.online && b.link?.view.otherReady && <span>{t('Rival prêt')}</span>}
         {b.online && <><Timer size={16}/>{timer(b.seconds)}</>}</button>}
     </div>
-    <button className="dialogue" onClick={()=>b.show('news')} aria-label={t('Lire le flash info de Mia')}>
+    <button className="dialogue" data-step="news" onClick={()=>b.show('news')} aria-label={t('Lire le flash info de Mia')}>
       <span className="portrait" aria-hidden="true"/>
       <span className="bubble" key={day+"-"+b.visit}>
         <span className="speaker">Mia <span><Radio size={16}/>{day===DAYS?t('Finale'):m.event!==undefined?t('2 infos'):t('Flash info')}</span><ChevronRight size={15}/></span>
@@ -77,7 +79,7 @@ function Console({b}:{b:B}){
         <span>{rush?timer(b.rushLeft)+' · +30 XP':'+50 XP'}</span>
       </button>
       <CardButton b={b}/>
-      <button className="primary next" disabled={blocked} onClick={b.endDay}>{me.ready?<><Check/>{t('En attente')}</>:blocked?t('Patiente…'):online?t('Valider mon tour'):b.local?t('Fin du tour'):day===DAYS?t('Clôturer la partie'):t('Jour suivant')}{!blocked && <FastForward size={18} fill="currentColor"/>}</button>
+      <button data-step="closeDay" className="primary next" disabled={blocked} onClick={b.endDay}>{me.ready?<><Check/>{t('En attente')}</>:blocked?t('Patiente…'):online?t('Valider mon tour'):b.local?t('Fin du tour'):day===DAYS?t('Clôturer la partie'):t('Jour suivant')}{!blocked && <FastForward size={18} fill="currentColor"/>}</button>
       <button aria-label={t('Quêtes et urgences')} className={'quest-short mobile '+(rush?'hot':'')} onClick={()=>b.show('quests')}>
         <Pixel name="trophy" size={28}/>{!me.quests.includes(day)&&<i/>}
       </button>
@@ -92,8 +94,8 @@ function Market({b}:{b:B}){
   const event=m.event===undefined?undefined:events[m.event];
   return <section className="panel market" aria-label={t('Marché et positions')}>
     <div className="tabs">
-      <button aria-pressed={!tab} onClick={()=>positions(false)}><ChartCandlestick/>{t('Marché')}</button>
-      <button aria-pressed={tab} onClick={()=>positions(true)}><PieChart/>{t('Positions')} <span className="number">{held}</span></button>
+      <button data-step="market" aria-pressed={!tab} onClick={()=>positions(false)}><ChartCandlestick/>{t('Marché')}</button>
+      <button data-step="positions" aria-pressed={tab} onClick={()=>positions(true)}><PieChart/>{t('Positions')} <span className="number">{held}</span></button>
       <button className="power-meter" aria-label={t('{n} ordres disponibles · Historique',{n:left})} onClick={()=>b.show("orders")}><Zap size={17} fill="currentColor"/>{left}/{b.orders}</button>
     </div>
     <div className="rows">
@@ -140,24 +142,31 @@ export default function Battle(){
   return <LanguageProvider><Game/></LanguageProvider>;
 }
 function Game() {
-  const {t,money,message}=useLocale();
+  const {t,money,message,lang}=useLocale();
   const b=useBattle();
   const playing=b.active;
   useEffect(()=>{
     document.documentElement.classList.toggle('still',!!b.save.motionOff);
   },[b.save.motionOff]);
   return <div className={b.inCareer?'in-career '+b.career.theme:'classic-game'}>
+    {b.film?<Interlude key={b.film.kind} film={b.film} done={b.finishFilm}/>:<>
     <Header b={b}/>
+    {!b.modal&&!b.lesson&&b.account.status==='conflict'&&<button className="sync-warning" onClick={()=>b.show('account')}>
+      {lang==='en'?'Choose which save to keep':'Choisir la sauvegarde à garder'} <ChevronRight size={16}/>
+    </button>}
+    {b.account.status==='loading'&&b.modal!=='account'&&<div className="sync-loading" role="status">MarketBattle…</div>}
     {b.hub?<CareerHome b={b}/>:playing ? <main className="board">
       <Desk b={b}/>
       <Console b={b}/>
       <aside><Market b={b}/><Quest b={b}/></aside>
-      <footer><button onClick={()=>b.show('rules')}><CircleHelp size={16}/>{t('Comment jouer ?')}</button>
+      <footer><button onClick={b.teach}><CircleHelp size={16}/>{t('Comment jouer ?')}</button>
         <span>{b.trip?money(b.trip.target):b.mode==='solo'?t('Objectif solo')+' · '+money(TARGET,0):t('Pot du duel · 200 $')} <i/> {t('Argent fictif')}</span>
       </footer>
     </main>:<div className="backdrop"/>}
     <Panels b={b}/><Receipt b={b}/>
+    {b.lesson&&<Tutor b={b}/>}
     {b.online && b.problem && !b.modal && <button className="connection" onClick={()=>b.show('duel')}>{message(b.problem)} · {t('Salon')}</button>}
     <div className={'toast '+(b.notice?'visible':'')} aria-live="polite">{message(b.notice)}</div>
+    </>}
   </div>
 }

@@ -101,7 +101,7 @@ export function DeskActors({b,expanded}:{b:BattleState;expanded:boolean}){
   return <>
     <canvas className="actors" data-wear={look.wear} data-cat={look.cat} data-prop={look.prop} ref={canvas} width={W/SCALE} height={Math.round(H/SCALE)} aria-hidden="true"/>
     {!failure && <>
-      <button className="monitor-hit" aria-label={lang==='en'?'Show the next stock on the monitor':'Afficher le titre suivant à l’écran'} onClick={b.scan}/>
+      <button className="monitor-hit" data-step="monitor" aria-label={lang==='en'?'Show the next stock on the monitor':'Afficher le titre suivant à l’écran'} onClick={b.scan}/>
       {(b.inCareer||b.mode==='solo')&&<button className="wardrobe-hit" aria-label={lang==='en'?'Customize the trader':'Personnaliser le personnage'} onClick={()=>b.show(b.inCareer?'store':'wardrobe')}/>}
       <button className="desk-hit" ref={keys} aria-label={t('Taper au clavier')} onClick={()=>cue('type')}/>
       <button className="desk-hit" ref={mouse} aria-label={t('Utiliser la souris')} onClick={()=>cue('mouse')}/>

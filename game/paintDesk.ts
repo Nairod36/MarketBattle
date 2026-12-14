@@ -13,7 +13,7 @@ const skin='#ffab86', shade='#c76166',peach='#ffd0a0',mint='#63ffe0';
 const cream='#fff2e4',blush='#ebb5bf';
 const {sin,cos,PI}=Math;
 type Ctx=CanvasRenderingContext2D;
-const suits:Record<string,string[]>={
+export const suits:Record<string,string[]>={
   basic:['#352955','#1d1835','#644489','#eb8eb0'],
   nox:['#175076','#111e40','#387cad','#78eaff'],
   iris:['#753b86','#311839','#a55bbc','#ff91c0'],

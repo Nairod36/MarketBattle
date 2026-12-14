@@ -3,12 +3,15 @@ import type {BattleState as B} from './useBattle';
 import {W,H} from './paintDesk';
 import {furniture} from './furniture';
 import type {Theme} from './career';
-import {companies,change,last} from './engine';
-import {useLocale} from './Language';
+import {change} from './engine';
+
+export function floorSrc(level:number,theme:Theme){
+  // Each atlas contains three floors. Crop within each panel, including at tall aspect ratios.
+  return theme==='sakura'?(level<=3?'./sakura.webp':'./fuji.webp'):theme==='cyber'?(level<=3?'./neon.webp':'./skyline.webp'):(level<=3?'./homes.webp':'./heights.webp');
+}
 
 export function FloorArt({level,theme}:{level:number;theme:Theme}){
-  // Each atlas contains three floors. Crop within each panel, including at tall aspect ratios.
-  const row=(level-1)%3, src=theme==='sakura'?(level<=3?'./sakura.webp':'./fuji.webp'):theme==='cyber'?(level<=3?'./neon.webp':'./skyline.webp'):(level<=3?'./homes.webp':'./heights.webp');
+  const row=(level-1)%3,src=floorSrc(level,theme);
   return <svg className="floor-art" viewBox={'0 '+(row*557+13)+' 941 530'} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <image href={src} x="0" y="0" width="941" height="1671" preserveAspectRatio="none"/>
   </svg>;
@@ -59,21 +62,5 @@ export function Workstation({b}:{b:B}){
       </g>}
     </svg>}
   </>;
-}
-
-export function OnScreen({b}:{b:B}){
-  const {money,lang}=useLocale();
-  const i=b.focus??b.market.news.asset,ticker=companies[i].ticker,signal=b.signal;
-  const down=signal&&['sell','loss','down'].includes(signal.kind);
-  const text=signal?{
-    buy:(lang==='en'?'BUY':'ACHAT')+' ×'+signal.qty,
-    sell:(lang==='en'?'SELL':'VENTE')+' ×'+signal.qty,
-    up:'▲',down:'▼',notes:'✓',shop:'★',win:'▲',loss:'▼',scan:money(last(b.market.charts[i]))
-  }[signal.kind]:money(last(b.market.charts[i]));
-  return <g transform="translate(470 578)">
-    <path d="M-16 -3h528l-5 57H-22z" fill="#0b132a"/>
-    <text key={signal?.stamp} className="terminal-text" x="447" textAnchor="end" y="40" fontFamily="monospace" fontWeight="bold" fontSize="41" fill={down?'#ff91ad':'#6fefcf'}>{ticker} {text}</text>
-    <rect className="window-light" x="460" y="10" width="13" height="32" fill="#f2e4b3"/>
-  </g>;
 }
 
