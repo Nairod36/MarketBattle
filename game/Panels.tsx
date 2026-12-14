@@ -1,13 +1,15 @@
 import {useLocale,LanguageOptions,LanguageSwitch} from './Language';
 import {useState,useEffect,useRef,type ReactNode} from 'react';
 import {AlarmClock,Check,ChevronRight,CircleHelp,Minus,Plus,RotateCcw,Share2,Smartphone,Swords,Trophy,Volume2,VolumeX,X,Zap,Wifi,Vibrate,Clapperboard} from 'lucide-react';
+import {careerPanels,CareerGuide,CareerHand,CareerTrade,EffectLine,PowerDraft} from './CareerUI';
+import {useGuide} from './guide';
 import {CardHand,League,RivalReport,SecondStory} from './CircuitUI';
 import {victory} from './circuit';
 import {Studio,Recap,Bits,Counter} from './Studio';
 import {Pixel,Badge,Graph} from './Art';
 import {timer} from './format';
 import type {BattleState as B} from './useBattle';
-import {START,TARGET,DAYS,ORDERS,companies,change,last,urgency,value,xp,count,payout,bias,volatility} from './engine';
+import {START,TARGET,DAYS,companies,change,last,urgency,value,xp,count,payout,bias,volatility} from './engine';
 
 function Sheet({children,title,close,wide}:{children:ReactNode;title:string;close?():void;wide?:boolean}){
   const {t}=useLocale();
@@ -46,7 +48,7 @@ function Trade({b}:{b:B}){
   const [qty,quantity]=useState(1);
   const c=companies[id],series=m.charts[id],price=last(series),delta=change(series),held=me.holdings[id];
   const limit=buy?Math.floor(me.cash/price):held,subtotal=price*qty;
-  const message=me.ready?t('Tour déjà validé'):count(me,day)>=ORDERS?t('Plus d’ordres aujourd’hui'):!limit?buy?t('Solde insuffisant'):t('Aucune action à vendre'):'';
+  const message=me.ready?t('Tour déjà validé'):count(me,day)>=b.orders?t('Plus d’ordres aujourd’hui'):!limit?buy?t('Solde insuffisant'):t('Aucune action à vendre'):'';
   const label=buy?t('Acheter'):t('Vendre');
   const event=m.event===undefined?undefined:events[m.event];
   const signal=bias(m,id);
@@ -74,6 +76,7 @@ function Trade({b}:{b:B}){
     {exposure>0 && <div className="risk-preview"><small>{t('Variation possible sur tes {qty} {ticker} à la clôture, hors carte',{qty:exposure,ticker:c.ticker})}</small>
       <div><b className="down">{money(low)}</b><span><i style={{width:100*(-low)/(high-low||1)+'%'}}/></span><b className="up">+{money(high)}</b></div>
     </div>}
+    {b.trip&&<CareerTrade b={b} buy={buy} qty={qty}/>}
     <div className="line">{t('Solde après l’ordre')} <b>{money(me.cash+(limit?(buy?-subtotal:subtotal):0))}</b></div>
     <button className={buy?'primary':'primary red'} disabled={b.busy || !!message || qty>limit || (b.online && !b.seconds)}
       onClick={()=>b.act({kind:'trade',order:{asset:id,qty,side:buy?'buy':'sell'}})}>
@@ -155,15 +158,16 @@ function Lobby({b}:{b:B}){
   </Sheet>
 }
 function Orders({b}:{b:B}){
+  const {L}=useGuide(),opening=b.me.values[0];
   const {t,money,percent}=useLocale();
   return <>
-    <div className="line">Performance<b className={value(b.me,b.market)>=START?'up':'down'}>{percent((value(b.me,b.market)/START-1)*100)}</b></div>
-    <div className="line">{t('Capital initial')}<b>{money(START)}</b></div>
+    <div className="line">Performance<b className={value(b.me,b.market)>=opening?'up':'down'}>{percent((value(b.me,b.market)/opening-1)*100)}</b></div>
+    <div className="line">{t('Capital initial')}<b>{money(opening)}</b></div>
     <div className="line">{t('Valeur des actions')}<b>{money(value(b.me,b.market)-b.me.cash)}</b></div>
     <div className="line">{t('Liquidités')}<b>{money(b.me.cash)}</b></div>
     <div className="line">{t('Capital total')}<b className="up">{money(value(b.me,b.market))}</b></div>
     {b.lastReport && <button className="secondary" onClick={()=>b.show("recap")}>{t('Voir la dernière clôture')}</button>}
-    <div className="callout"><Zap/><p>{t('Chaque jour, tu peux passer trois ordres. Un ordre peut contenir plusieurs actions d’une même entreprise.')}</p></div>
+    <div className="callout"><Zap/><p>{b.trip?b.orders+L(' ordres manuels aujourd’hui.',' manual orders today.'):t('Chaque jour, tu peux passer trois ordres. Un ordre peut contenir plusieurs actions d’une même entreprise.')}</p></div>
     <h3>{t('Historique')}</h3>
     {!b.me.trades.length && <p>{t('Aucun ordre passé pour l’instant.')}</p>}
     {b.me.trades.slice().reverse().map((o,i)=><div className="line" key={i}><small>{t('J')}{o.day}</small><span>{o.side==='buy'?t('Achat'):t('Vente')} · {o.qty} {companies[o.asset].ticker}</span><b>{money(o.price*o.qty)}</b></div>)}
@@ -184,17 +188,18 @@ function Profile({b}:{b:B}){
 }
 function sheetTitles(t:ReturnType<typeof useLocale>['t']){return {league:t('Circuit solo'),cards:t('Cartes tactiques'),recap:t('Dernière clôture'),trade:t('Passer un ordre'),profile:t('Mon profil'),quests:t('Quêtes et urgences'),duel:t('Duel'),news:t('Flash info de Mia'),settings:t('Paramètres'),rules:t('Comment jouer ?'),skip:t('Passer sans ordre ?'),reset:t('Recommencer ?'),scene:t('Salle de marché'),orders:t('Mon portefeuille'),leave:t('Quitter le salon ?')};}
 export function Panels({b}:{b:B}){
-  const {t,briefs,goals}=useLocale();
+  const {t,briefs,goals,L}=useGuide();
   const {modal:key,show,day,market:m,me}=b;
   const close=()=>show(null);
   if(!key) {
     if(b.review && b.lastReport)return <Sheet title={t('Clôture du jour {day}',{day:b.lastReport.day})}>
       <RivalReport b={b}/>
       <Recap p={me} market={m}/>
+      <EffectLine effect={b.trip?.effects.at(-1)}/>
       <div className="line">{t('XP de la séance')}<b className="purple">+{b.lastReport.earned} XP</b></div>
       {day===DAYS && <div className="tactic-hint">{t('Finale · Les variations aléatoires passent de ±12 à ±18 points. C’est ta dernière chance de jouer une carte.')}</div>}
       {urgency(m)&&<small>{t('Une urgence de 30 secondes démarre à l’ouverture.')}</small>}
-      <button className="primary" onClick={b.nextSession}>{t('Ouvrir le jour {day}',{day})}</button>
+      {b.trip?.offers.length?<PowerDraft b={b}/>:<button className="primary" onClick={()=>b.nextSession()}>{t('Ouvrir le jour {day}',{day})}</button>}
     </Sheet>
     if(b.handoff)return <Sheet title={t('Au joueur {n}',{n:b.seat+1})}>
       <div className="result"><Smartphone size={52} className="purple"/><h3>{t('Jour {day} sur 5',{day})}</h3></div>
@@ -206,12 +211,17 @@ export function Panels({b}:{b:B}){
     if(b.waiting)return <Lobby b={b}/>;
     return null;
   }
+  const extraTitles={tower:L('Ascenseur','Elevator'),contracts:L('Choisis ton contrat','Choose a contract'),store:L('Boutique','Shop'),ledger:L('Bilan de carrière','Career history'),runInfo:L('Contrat en cours','Current contract'),settlement:L('Bilan du contrat','Contract results')};
+  if(Object.hasOwn(careerPanels,key)){
+    const page=key as keyof typeof careerPanels,Body=careerPanels[page];
+    return <Sheet key={key} title={extraTitles[page]} close={close}><Body b={b}/></Sheet>;
+  }
   const news=m.news, company=companies[news.asset];
-  return <Sheet key={key} title={sheetTitles(t)[key]} close={close} wide={key==='scene'}>
+  return <Sheet key={key} title={sheetTitles(t)[key as keyof ReturnType<typeof sheetTitles>]} close={close} wide={key==='scene'}>
     {key==='scene' && <div className={'scene panorama day-'+day}><Studio b={b} expanded/></div>}
-    {key==='recap' && <><RivalReport b={b}/><Recap p={me} market={m}/></>}
+    {key==='recap' && <><RivalReport b={b}/><Recap p={me} market={m}/><EffectLine effect={b.trip?.effects.at(-1)}/></>}
     {key==='league' && <League b={b}/>}
-    {key==='cards' && <CardHand b={b}/>}
+    {key==='cards' && (b.trip?<CareerHand b={b}/>:<CardHand b={b}/>)}
     {key==='trade' && <Trade b={b}/>}
     {key==='duel' && <Duel b={b}/>}
     {key==='orders' && <Orders b={b}/>}
@@ -239,10 +249,11 @@ export function Panels({b}:{b:B}){
       {typeof navigator!=='undefined' && 'vibrate' in navigator && <button className="line opt" onClick={()=>b.patch({hapticsOff:!b.save.hapticsOff})}><Vibrate/>{t('Vibrations')}<b>{b.save.hapticsOff?t('Désactivées'):t('Activées')}</b></button>}
       <button className="line opt" onClick={()=>show('rules')}><CircleHelp/>{t('Comment jouer ?')}<ChevronRight/></button>
       <button className="line opt" onClick={()=>show('profile')}><Trophy/>{t('Mon profil')}<ChevronRight/></button>
-      <button className="line opt warn" onClick={()=>show(b.online?'leave':'reset')}><RotateCcw/>{b.online?t('Quitter le salon'):t('Recommencer la partie')}</button>
+      {b.inCareer?<button className="line opt" onClick={()=>b.go('career')}><Trophy/>{L('Revenir à la tour','Back to the tower')}</button>:<button className="line opt warn" onClick={()=>show(b.online?'leave':'reset')}><RotateCcw/>{b.online?t('Quitter le salon'):t('Recommencer la partie')}</button>}
       <small>{t('Pour installer le jeu, ouvre le menu de ton navigateur ou le menu de partage et choisis « Sur l’écran d’accueil ».')}</small>
     </>}
-    {key==='rules' && <>
+    {key==='rules' && b.inCareer&&<><CareerGuide b={b}/><button className="primary" onClick={close}>{t('Compris')}</button></>}
+    {key==='rules' && !b.inCareer && <>
       <div className="callout"><Pixel name="coin"/><p>{t('Tu pars avec')} <b>{t('100 $ fictifs')}</b>{t('. En solo, dépasse ton rival et atteins au moins 110 $ en cinq jours. En duel, le meilleur portefeuille rafle les 200 $.')}</p></div>
       <p><b>{t('Lis le flash de Mia.')}</b> {t('Il influence la prochaine clôture sans garantir la direction du cours.')}</p>
       <p><b>{t('Repère l’écho.')}</b> {t('Dès le jour 2, une seconde entreprise reçoit une nouvelle. Les flèches indiquent son effet probable. Touche le titre pour lire l’info et voir la fourchette des résultats possibles.')}</p>

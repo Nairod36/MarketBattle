@@ -1,4 +1,6 @@
 import {useLocale} from './Language';
+import {bonusHand} from './career';
+import {useGuide} from './guide';
 import {useState,type CSSProperties} from 'react';
 import {Check,ChevronRight,Crown,Lock,Layers,Flag,Trophy,Wallet,ArrowUpRight,ArrowDownRight} from 'lucide-react';
 import {available,companies,deck,DAYS,last,START,TARGET,value,type Card,type Player} from './engine';
@@ -68,10 +70,11 @@ export function League({b}:{b:B}){
 
 export function CardButton({b}:Props){
   const {t,cards}=useLocale();
-  const n=deck.filter(c=>available(b.me,c)).length;
+  const {names}=useGuide(),extra=b.trip?.card;
+  const n=deck.filter(c=>available(b.me,c)).length+(b.trip?bonusHand(b.career).length:0);
   return <button className={'pocket '+(b.me.card??'')} onClick={()=>{b.show('cards');b.haptic(8)}} aria-label={t('Cartes tactiques · {n} disponibles',{n})}>
-    {b.me.card?<CardIcon card={b.me.card} size={30}/>:<><Layers size={22}/><i>{n}</i></>}
-    {b.me.card?cards[b.me.card].name:t('Cartes')}
+    {extra?<Layers size={24}/>:b.me.card?<CardIcon card={b.me.card} size={30}/>:<><Layers size={22}/><i>{n}</i></>}
+    {extra?names[extra]:b.me.card?cards[b.me.card].name:t('Cartes')}
   </button>;
 }
 export function CardHand({b}:Props){

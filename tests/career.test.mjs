@@ -1,0 +1,177 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {newCareer,newCampaigns,launch,careerMove,activate,orderLimit,openDay,rank,visitFloor,acquire,
+  buyTower,playBonus,setTrigger,odds,condition,milestones,shop,rent,towerPrice,reserve,themes} from '../game/career.ts';
+import {value,last,xp} from '../game/engine.ts';
+import {DeskLife,pose} from '../game/ambience.ts';
+
+const end={kind:'end'},clock=123456789;
+const begin=(theme='london')=>launch(newCareer(theme),'blend',()=>0);
+const trade=(asset=0,qty=1,side='buy')=>({kind:'trade',order:{asset,qty,side}});
+const move=(c,a=end,random=.6)=>careerMove(c,a,clock,()=>random);
+const advance=c=>openDay(c,c.trip.offers[0],clock);
+const run=c=>{
+  for(let d=1;d<=5;d++){
+    if(c.trip.review)c=advance(c);
+    c=move(c,{kind:'guess',direction:c.trip.market.news.up?'up':'down'});
+    c=move(c);
+  }
+  return c;
+};
+
+test('Trois campagnes indépendantes, achats, ordres et tirages enregistrés séparément',()=>{
+  const games=newCampaigns();
+  games.cyber=acquire(games.cyber,'ember');
+  games.london=move(move(begin(),trade()));
+  games.sakura=move(begin('sakura'),trade(4));
+  const stored=JSON.parse(JSON.stringify(games));
+  assert.equal(stored.cyber.bank,3700);
+  assert.equal(stored.sakura.bank,4000);
+  assert.equal(stored.london.look.wear,'basic');
+  assert.equal(stored.london.trip.review,true);
+  assert.equal(stored.sakura.trip.market.day,1);
+  assert.equal(stored.sakura.trip.players[0].holdings[4],1);
+  const a=stored.london;
+  assert.equal(launch(a,'calm'),a);
+  assert.equal(move(a),a);
+  assert.equal(new Set(a.trip.offers).size,3);
+  assert.equal(openDay(a),a);
+  assert.equal(a.trip.market.deadline,0);
+  const next=advance(a);
+  assert.equal(next.trip.market.deadline,clock+90000);
+  assert.equal(next.trip.picks.length,1);
+  const again=move(advance(move(next)));
+  assert.equal(again.trip.offers.length,3);
+  assert.ok(!again.trip.offers.includes(next.trip.picks[0]));
+});
+
+test('Londres protège les réserves, Cyberpunk double les ordres et Sakura récompense la durée',()=>{
+  const london=move(begin(),trade(3));
+  const loss=move(london,end,0).trip;
+  assert.equal(loss.effects[0].special,0);
+  const covered=move(activate(london),end,0).trip;
+  assert.equal(covered.effects[0].special,386);
+  assert.equal(last(covered.players[0].values),4000);
+  const half=move(move(begin(),trade(2)),end,0).trip;
+  assert.equal(half.effects[0].special,77);
+  let cyber=activate(begin('cyber'));
+  assert.equal(activate(cyber),cyber);
+  assert.equal(orderLimit(cyber),6);
+  for(let i=0;i<6;i++)cyber=move(cyber,trade(0,1,i%2?'sell':'buy'));
+  assert.throws(()=>move(cyber,trade()),/ordres/);
+  cyber=move(move(cyber,{kind:'guess',direction:'up'}));
+  assert.equal(cyber.trip.effects[0].special,150);
+  assert.equal(orderLimit(cyber),3);
+  let sakura=move(move(begin('sakura'),trade(2)));
+  assert.equal(sakura.trip.effects[0].special,0);
+  sakura=move(activate(advance(sakura)));
+  assert.equal(sakura.trip.effects[1].special,375);
+  const sold=move(move(advance(sakura),trade(2,1,'sell')),trade(2));
+  assert.equal(move(sold).trip.streaks[2],1);
+  assert.equal(move(sold).trip.effects[2].special,0);
+  assert.ok(condition(move(advance(sakura)).trip));
+});
+
+test('Contrats signature, capital reporté, talents temporaires et progression persistante',()=>{
+  for(const theme of themes){
+    let c=move(begin(theme),trade(4));
+    for(let i=0;i<5;i++){
+      if(i)c=advance(c);
+      c=move(c,{kind:'guess',direction:c.trip.market.news.up?'up':'down'});
+      c=move(c,end,.82);
+      if(i===2)assert.ok(condition(c.trip),theme);
+      if(i<4)assert.equal(value(c.trip.players[0],c.trip.market),last(c.trip.players[0].values));
+    }
+    assert.equal(c.trip,null);
+    assert.equal(c.played,1);
+    assert.equal(c.log[0].bank,c.bank);
+    assert.equal(c.rep,c.log[0].xp);
+    assert.equal(c.floor,2);
+    assert.equal(move(c),c);
+    const newRun=launch(c,'calm');
+    assert.equal(newRun.trip.players[0].cash,c.bank);
+    assert.deepEqual(newRun.trip.picks,[]);
+    assert.equal(newRun.trip.skillDay,undefined);
+    assert.deepEqual(newRun.trip.effects,[]);
+  }
+});
+
+test('Les six paliers sont distincts. Seul un propriétaire reçoit les loyers',()=>{
+  for(const theme of themes){
+    for(let i=0;i<6;i++){
+      const c={...newCareer(theme),bank:30000,rep:milestones[i]};
+      assert.equal(rank(c.rep),i+1);
+      assert.equal(visitFloor(c,i+2),c);
+      assert.equal(visitFloor(c,i+1).floor,i+1);
+      if(i<5)assert.equal(buyTower(c),c);
+    }
+    const top={...newCareer(theme),rep:3300,bank:towerPrice+reserve};
+    const pending=launch(top,'calm');
+    assert.equal(buyTower(pending),pending);
+    const owner=buyTower(top);
+    assert.equal(owner.bank,reserve);
+    assert.equal(buyTower(owner),owner);
+    assert.equal(run(launch(owner,'calm')).log[0].rent,0);
+    assert.equal(run(move(launch(owner,'calm'),trade(4))).log[0].rent,rent);
+  }
+});
+
+test('Boutique, équipement et nouvelles cartes respectent les coûts et le plafond journalier',()=>{
+  const base=newCareer();
+  assert.equal(acquire(base,'solar'),base);
+  assert.equal(acquire(base,'coupon'),base);
+  let c={...base,rep:3400,bank:30000,points:120};
+  for(const id of Object.keys(shop)){
+    const prev=c;
+    c=acquire(c,id);
+    assert.equal(c.bank,prev.bank-shop[id].cash);
+    assert.equal(c.points,prev.points-shop[id].points);
+    assert.equal(c.rep,prev.rep);
+    assert.deepEqual(acquire(c,id),c);
+  }
+  let r=launch(c,'calm',()=>0);
+  assert.equal(orderLimit(r),4);
+  r=playBonus(r,'coupon');
+  assert.equal(move(r,{kind:'card',card:'guard'}),r);
+  assert.equal(playBonus(r,'rally'),r);
+  r=move(r);
+  assert.equal(r.trip.effects[0].cardGain,250);
+  r=advance(r);
+  assert.equal(playBonus(r,'coupon'),r);
+  r=move(r,{kind:'card',card:'guard'});
+  assert.equal(playBonus(r,'rally'),r);
+  const poor={...base,bank:reserve};
+  assert.equal(acquire(poor,'coffee'),poor);
+});
+
+test('Déclenchement au cours de clôture, fonds insuffisants, annulation et expiration',()=>{
+  const o={asset:2,side:'buy',qty:1,percent:-6};
+  const locked=begin();
+  assert.equal(setTrigger(locked,o),locked);
+  const init=launch({...newCareer(),rep:800},'calm',()=>0);
+  assert.ok(odds(init.trip.market,0)>odds(init.trip.market,1));
+  const set=setTrigger(init,o);
+  assert.equal(setTrigger(set).trip.auto,undefined);
+  const filled=move(set,end,0).trip;
+  assert.ok(filled.effects[0].filled);
+  assert.equal(filled.auto,undefined);
+  assert.equal(filled.players[0].holdings[2],1);
+  assert.equal(xp(filled.players[0]),50);
+  assert.equal(value(filled.players[0],filled.market),4000);
+  assert.equal(move(set,end,.99).trip.effects[0].filled,false);
+  const spent=move(set,trade(3));
+  assert.equal(move(spent,end,0).trip.effects[0].filled,false);
+});
+
+test('Réactions physiques de l’avatar aux résultats et à Mia',()=>{
+  for(const name of ['slump','cheer','listen']){
+    const d=new DeskLife(()=>.25);
+    d.cue(name);d.tick(.83);
+    const p=pose(d);
+    if(name==='slump')assert.ok(p.nod>20);
+    if(name==='cheer')assert.ok(p.nod<0);
+    if(name==='listen')assert.equal(p.head,3);
+    d.tick(3);
+    assert.notEqual(d.action,name);
+  }
+});

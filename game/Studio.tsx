@@ -1,5 +1,6 @@
 import {useLocale} from './Language';
 import {useEffect,useId,useState,type CSSProperties} from 'react';
+import {Workstation,OnScreen,Ornament} from './TowerScene';
 import {DeskActors} from './DeskActors';
 import {Radio,TrendingDown,TrendingUp,Flame,Check,RotateCcw} from 'lucide-react';
 import {companies,DAYS,bonusFor,urgency,change,type Market,type Player} from './engine';
@@ -11,26 +12,28 @@ import {Pixel} from './Art';
 type Props={b:BattleState};
 const skyline=[[538,270],[601,90],[584,140],[803,277],[520,301],[1447,180],[1519,74],[1293,324],[1197,310],[1425,360],[995,367],[756,195]];
 // The screen, windows and headset are registered against the native 1672 × 941 plate.
-function City({market}:{market:Market}){
+function City({b}:Props){
+  const {market}=b;
   const clip='glass'+useId().replace(/:/g,'');
-  const series=market.charts[market.news.asset];
+  const series=market.charts[b.focus??market.news.asset];
   const high=Math.max(...series), low=Math.min(...series);
   const y=(n:number)=>548-112*(n-low)/(high-low||1);
   return <svg className="city" viewBox="0 0 1672 941" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <defs>
       <clipPath id={clip}><path d="M467 408L997 391L981 576L454 576Z"/></clipPath>
     </defs>
-    <g className="shuttle">
+    {!b.inCareer&&<><g className="shuttle">
       <path fill="#432857" d="M-42 0h22v-6h10v-7H4v5h17v4h14v6H21v6h-46V4h-17z"/>
       <path fill="#fbadc7" d="M-21 -6h15v-6h10v5h13v4h-38z"/>
       <path stroke="#fff6ba" strokeWidth="4" d="M-46 2h12m51-3h12"/>
       <path stroke="#ffbbba" opacity=".6" strokeWidth="3" d="M-122 3h70"/>
     </g>
     {skyline.map(([x,y],i)=><rect key={i} x={x} y={y} width={i%2?7:11} height={i%3?10:5} fill={i%2?'#fff3a3':'#82fffd'} className="window-light" style={{animationDelay:-i*.71+'s'}}/>)}
+    </>}
     <g clipPath={'url(#'+clip+')'}>
       <path fill="#192941" d="M450 384H1000V580H450Z"/>
       <path stroke="#334468" strokeWidth="2" fill="none" d="M490 428L1000 417M490 465L1000 454M490 502L1000 491M490 539L1000 528M555 393L535 580M625 393L605 580M695 393L675 580M765 393L745 580M835 393L815 580M905 393L885 580M975 393L955 580"/>
-      <g key={market.day} className="draw-candles">
+      <g key={market.day+'-'+b.focus} className="draw-candles">
         {series.slice(1).map((n,i)=>{
           const x=473+498*i/(series.length-2),prev=y(series[i]),today=y(n),ink=n>=series[i]?'#5bffce':'#ff6885';
           return <g key={i} fill={ink} stroke={ink}>
@@ -43,6 +46,7 @@ function City({market}:{market:Market}){
       <path stroke={change(series)>=0?'#54ffd3':'#ff7188'} className="live-line" opacity=".74" strokeDasharray="10 9" strokeWidth="3" d={'M500 '+y(series.at(-1)!)+'h500'}/>
       <path className="scan" fill="#8ecff8" opacity=".12" d="M450 385h585v10H450z"/>
     </g>
+    <OnScreen b={b}/>
   </svg>
 }
 
@@ -51,7 +55,7 @@ export function Studio({b,expanded=false}:Props & {expanded?:boolean}){
   const [ready,setReady]=useState(false);
   const [lastCall,remind]=useState(false);
   const [arrived,arrive]=useState(false);
-  const urgent=urgency(b.market)&&!b.me.rush.includes(b.day)&&b.rushLeft>0;
+  const urgent=!b.hub&&urgency(b.market)&&!b.me.rush.includes(b.day)&&b.rushLeft>0;
   const asset=b.market.news.asset;
   useEffect(()=>{
     if(urgent && b.rushLeft<=10 && !lastCall)remind(true);
@@ -60,25 +64,26 @@ export function Studio({b,expanded=false}:Props & {expanded?:boolean}){
   useEffect(()=>{
     if(!ready)return;
     arrive(false);
-    const t=setTimeout(()=>arrive(true),920);
+    const t=setTimeout(()=>{arrive(true);if(!b.hub&&!b.desk.pending && b.desk.time>2 && !b.signal)b.desk.cue('listen');},920);
     return ()=>clearTimeout(t);
   },[visit,ready]);
   return <>
-    <img className="room" src="./room.webp" alt={t('Le trader consulte son carnet, tape au clavier et utilise la souris. Le chat va et vient. Mia apporte les nouvelles.')}/>
-    <City market={b.market}/>
+    {b.inCareer?<Workstation b={b}/>:<img className="room" src="./room.webp" alt={t('Le trader consulte son carnet, tape au clavier et utilise la souris. Le chat va et vient. Mia apporte les nouvelles.')}/>}
+    <City b={b}/>
+    <Ornament item={b.career.look.prop}/>
     <div className="sunshine"/>
     {b.rival && b.rival.id>0 && <div aria-hidden="true" className={'weather sky-'+b.rival.id}>
       {Array.from({length:18},(_,i)=><i key={i} style={{left:((i*23+8)%100)+'%',animationDelay:-i*.37+'s',animationDuration:(b.rival?.id===1?1.1+i%3*.25:3.1+i%4*.25)+'s'}}/>)}
     </div>}
     <img src="./mia.webp" className="atlas" alt="" onLoad={()=>setReady(true)}
       ref={img=>{if(img?.complete && img.naturalWidth && !ready)setReady(true)}}/>
-    {ready && <div key={visit} className={'visitor '+(urgent?'alerting':'')}>
+    {!b.hub && ready && <div key={visit} className={'visitor '+(urgent?'alerting':'')}>
       <button className="walk" aria-label={t('Écouter Mia')} onClick={()=>b.show('news')}>
         <span className="sprite-mia"/>
         <span className="speech">{urgent?'!':<Radio size={20}/>}</span>
       </button>
     </div>}
-    {ready && <span className={'broadcast '+(arrived?'in':'')} key={'call'+visit}>
+    {!b.hub && ready && <span className={'broadcast '+(arrived?'in':'')} key={'call'+visit}>
       {urgent? 'URGENT':companies[asset].ticker}
     </span>}
     <DeskActors b={b} expanded={expanded}/>

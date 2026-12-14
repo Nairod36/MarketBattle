@@ -1,3 +1,4 @@
+import type {Look} from './career.ts';
 import {handPose, type HandPose} from './hands.ts';
 import {mix, type TraderPose, type CatPose} from './ambience.ts';
 
@@ -9,20 +10,30 @@ const skin='#ffab86', shade='#c76166',peach='#ffd0a0',mint='#63ffe0';
 const cream='#fff2e4',blush='#ebb5bf';
 const {sin,cos,PI}=Math;
 type Ctx=CanvasRenderingContext2D;
-function paint(c:Ctx){
+const suits:Record<string,string[]>={
+  ember:['#a6313c','#5a203b','#f05835','#ffdc75'],
+  lagoon:['#14777b','#153451','#27bdaa','#82ffe1'],
+  sakura:['#b04d86','#5a2658','#ff83ba','#ffddca'],
+  solar:['#c1832b','#654026','#ffbf3e','#fff9ac'],
+};
+const cats:Record<string,string[]>={
+  ginger:['#ffcc86','#c25e35','#fed489'],
+  cloud:['#fcfbfd','#8ea6c9','#a1c7f2'],
+};
+function paint(c:Ctx,colors:Record<string,string>={}){
   c.lineJoin='round';c.lineCap='round';
   function path(d:string,fill:string,stroke='',width=4){
     const p=new Path2D(d);
-    if(fill){c.fillStyle=fill;c.fill(p);}
-    if(stroke){c.lineWidth=width;c.strokeStyle=stroke;c.stroke(p);}
+    if(fill){c.fillStyle=colors[fill]??fill;c.fill(p);}
+    if(stroke){c.lineWidth=width;c.strokeStyle=colors[stroke]??stroke;c.stroke(p);}
   }
   function line(d:string,color:string,width=4){path(d,'',color,width);}
   function oval(x:number,y:number,a:number,b:number,color:string,outline='',width=4){
     c.beginPath();c.ellipse(x,y,a,b,0,0,2*PI);
-    c.fillStyle=color;c.fill();
+    c.fillStyle=colors[color]??color;c.fill();
     if(outline){c.strokeStyle=outline;c.lineWidth=width;c.stroke();}
   }
-  function box(x:number,y:number,w:number,h:number,color:string){c.fillStyle=color;c.fillRect(x,y,w,h);}
+  function box(x:number,y:number,w:number,h:number,color:string){c.fillStyle=colors[color]??color;c.fillRect(x,y,w,h);}
   return {c,path,line,oval,box};
 }
 type Pen=ReturnType<typeof paint>;
@@ -176,7 +187,7 @@ function trader(pen:Pen,p:TraderPose,sheet:CanvasImageSource){
   line(arm,mid,78);
   line('M'+(p.leftX-38)+' '+(p.leftY-26)+'l16 13 9 36',light,11);
   c.save();
-  c.translate(p.lean*.74,p.breathing*3);
+  c.translate(p.lean*.74,p.breathing*3+p.nod*.5);
   path('M88 952L105 722Q124 618 181 568L295 529L441 558Q552 588 580 712L605 940Z',mid,ink,9);
   path('M310 954L320 681Q390 574 503 608Q436 636 423 756L475 936Z',dark);
   path('M390 708Q438 619 506 620L467 645L443 683L425 745Z',light);
@@ -186,14 +197,14 @@ function trader(pen:Pen,p:TraderPose,sheet:CanvasImageSource){
   hand(pen,handPose(p,false));
   sleeve(pen,p);
   c.save();
-  c.translate(p.lean,3*p.breathing+10*p.note);
+  c.translate(p.lean,3*p.breathing+10*p.note+p.nod);
   path('M291 572L318 478L421 482L424 561Z',shade,ink,5);
   // Each orientation is an independently drawn cell. The pivots are at the collar.
   const anchors=[[317,535],[259,534],[287,518],[222,515]];
   const [ax,ay]=anchors[p.head],scale=.6;
   c.save();
   c.translate(359,556);
-  c.rotate(.012*sin(p.time*3)+.065*p.turn+.016*p.tap);
+  c.rotate(.012*sin(p.time*3)+.065*p.turn+.016*p.tap+.17*p.tired-.09*p.joy+.024*p.nod*p.listen);
   c.scale(scale,scale);
   const cell=Number((sheet as HTMLImageElement).width)/2;
   c.drawImage(sheet,(p.head%2)*cell,Math.floor(p.head/2)*cell,cell,cell,-ax,-ay,627,627);
@@ -208,6 +219,12 @@ function trader(pen:Pen,p:TraderPose,sheet:CanvasImageSource){
   line('M164 579L178 559L213 554L222 529L255 517','#b14f83',5);
   c.restore();
   chair(pen);
+  if(p.joy>.05){
+    c.save();c.globalAlpha=p.joy;
+    for(const [x,y,s] of [[149,324,18],[121,383,10],[199,274,13]]){
+      c.save();c.translate(x,y+p.nod);c.scale(s,s);path('M0 -1.5L.3 -.35L1.2 0L.3 .35L0 1.5L-.3 .35L-1.2 0L-.3 -.35Z','#fff5a3');c.restore();
+    }c.restore();
+  }
 }
 function chair({path,line}:Pen){
   path('M-19 956L-2 789L28 745L72 719L82 637L113 602L155 590L277 594L314 604L347 637L381 723L432 757L458 804L442 958Z','#312746',ink,10);
@@ -293,7 +310,7 @@ function cat(pen:Pen,q:CatPose){
   c.restore();
 }
 
-export function drawDesk(c:Ctx,heads:CanvasImageSource,p:TraderPose,q:CatPose){
+export function drawDesk(c:Ctx,heads:CanvasImageSource,p:TraderPose,q:CatPose,look?:Look){
   c.save();
   c.clearRect(0,0,c.canvas.width,c.canvas.height);
   c.scale(c.canvas.width/W,c.canvas.height/H);
@@ -301,7 +318,8 @@ export function drawDesk(c:Ctx,heads:CanvasImageSource,p:TraderPose,q:CatPose){
   const pen=paint(c);
   mouse(pen,p);
   notebook(pen,p);
-  trader(pen,p,heads);
-  cat(pen,q);
+  const coat=look&&suits[look.wear],fur=look&&cats[look.cat];
+  trader(coat?paint(c,{[mid]:coat[0],[dark]:coat[1],[light]:coat[2],[rim]:coat[3],[mint]:coat[3],'#312746':coat[1],'#30284b':coat[0]}):pen,p,heads);
+  cat(fur?paint(c,{[cream]:fur[0],'#29203c':fur[1],'#281d37':fur[1],'#261932':fur[1],'#ce9cae':fur[2]}):pen,q);
   c.restore();
 }

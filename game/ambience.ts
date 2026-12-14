@@ -1,6 +1,6 @@
 // Times are in seconds of visible play. The clock belongs to the game, not a
 // particular camera (the compact view and expanded view share it).
-export type Activity = 'watch'|'type'|'mouse'|'notes';
+export type Activity = 'watch'|'type'|'mouse'|'notes'|'cheer'|'slump'|'listen';
 export type CatPhase = 'sit'|'stretch'|'walk-out'|'jump-out'|'away'|'jump-in'|'walk-in'|'settle';
 
 const clamp=(n:number)=>Math.min(1,Math.max(0,n));
@@ -33,7 +33,7 @@ export class DeskLife {
   cue(action:Activity){
     this.pending=action;
     // Finish an ongoing gesture without teleporting the hand.
-    const end={watch:.12,type:.2,mouse:.5,notes:.54}[this.action];
+    const end={watch:.12,type:.2,mouse:.5,notes:.54,cheer:.3,slump:.45,listen:.42}[this.action];
     if((this.action!==action && this.elapsed>=end) || this.action==='watch'){
       this.duration=Math.min(this.duration,this.elapsed+end);
     }
@@ -66,7 +66,7 @@ export class DeskLife {
       }
       this.action=this.queue.shift()!;
     }
-    this.duration=({type:1.65,mouse:2.25,notes:2.58,watch:1})[this.action]+this.random()*.84;
+    this.duration=({type:1.65,mouse:2.25,notes:2.58,watch:1,cheer:1.32,slump:1.62,listen:1.55})[this.action]+this.random()*.84;
   }
 
   private nextCat(){
@@ -102,7 +102,11 @@ export function pose(life:DeskLife){
   const reach=action==='mouse'?pulse(t,d,.48):0;
   const grip=action==='mouse'?ease((t-.44)/.18)*ease((d-t-.43)/.17):0;
   const note=action==='notes'?pulse(t,d,.64,.5):0;
-  const looking=action==='notes'?pulse(t,d,.48,.47):reach*.24;
+  const joy=action==='cheer'?pulse(t,d,.32,.33):0;
+  const tired=action==='slump'?pulse(t,d,.56,.45):0;
+  const listen=action==='listen'?pulse(t,d,.5,.42):0;
+  const looking=action==='notes'?pulse(t,d,.48,.47):reach*.24+listen;
+  const nod=joy*(-19+9*wave(t*2.4))+tired*31+listen*6*wave(t*1.9);
   const flip=action==='notes'?clamp((t-1.02)/.8):0;
   const click=grip*Math.max(0,1-Math.abs(t-.95)*12,1-Math.abs(t-1.79)*12);
   const dx=grip*(12*wave((t-.5)*.69)+5*wave(t*1.26));
@@ -110,9 +114,9 @@ export function pose(life:DeskLife){
   const breathing=wave(time*.29);
   const tap=typing*Math.max(0,wave(t*5.25));
   return {
-    time,typing,tap,reach,grip,note,flip,click,dx,dy,breathing,
+    time,typing,tap,reach,grip,note,flip,click,dx,dy,breathing,joy,tired,nod,listen,
     head:Math.round(looking*3),
-    lean:reach*24+note*32+breathing*2,
+    lean:reach*24+note*32+breathing*2+listen*22-joy*21+tired*36,
     turn:looking,
     cursorX:763+dx*9,cursorY:478+dy*4,
     wristX:mix(731+typing*(17*wave(t*1.24)+4*wave(t*3)),883+dx,reach)-note*12,

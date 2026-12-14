@@ -737,3 +737,170 @@ p{line-height:1.55;color:#c2c2da}
  .language-options button{padding:0 9px}
  .scene-top .day i{display:none}
 }
+
+/* Campaign materials and touch targets */
+.in-career,.classic-game{--tone:#f5c77e;--wash:#293233;--foe:#ffd285}
+.in-career.cyber{--tone:#60ecef;--wash:#18263a;--foe:#6be8fa}
+.in-career.sakura{--tone:#ffacbe;--wash:#382133;--foe:#ffaac1}
+.in-career{min-height:100dvh;background:radial-gradient(ellipse at 27% 15%,color-mix(in srgb,var(--wash),transparent 40%),transparent 76%)}
+.in-career .modes button[aria-pressed=true]{color:var(--tone);background:var(--wash);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tone),transparent 65%)}
+.floor-art{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;pointer-events:none}
+.floor-art image{pointer-events:none}
+.monitor-hit,.wardrobe-hit{position:absolute;z-index:2;border-radius:10px;min-height:36px}
+.monitor-hit{top:40%;left:32%;width:27%;height:29%}
+.wardrobe-hit{top:31%;left:12%;width:17%;height:34%}
+.monitor-hit:active,.wardrobe-hit:active{box-shadow:0 0 0 2px var(--tone);background:#c7faff22}
+.drizzle{animation:drizzle 1.2s linear infinite}
+.light-flicker{animation:flicker 3.2s steps(2) infinite}
+.floater{animation:floating 3s ease-in-out infinite}
+.steam{animation:steam 2.3s infinite}
+.meter-live{animation:meter-live 2s steps(5) alternate infinite;transform-box:fill-box}
+.air-traffic{animation:air-traffic 10s linear infinite}
+.dust{animation:dust 6.7s infinite}
+.petal{animation:petal 6s linear infinite}
+.terminal-text{animation:reveal .2s}
+@keyframes flicker{0%,48%,52%,100%{opacity:.1}50%,55%,80%{opacity:.9}}
+@keyframes floating{50%{transform:translateY(-16px)}}
+@keyframes drizzle{0%{opacity:0;transform:translateY(0)}20%,73%{opacity:.8}100%{opacity:0;transform:translate(-13px,230px)}}
+@keyframes meter-live{from{transform:scaleX(.68)}to{transform:scaleX(1)}}
+@keyframes steam{0%{opacity:0}40%{opacity:.7}100%{opacity:0;transform:translate(8px,-60px)}}
+@keyframes dust{0%,100%{opacity:0}45%{opacity:.85}100%{transform:translate(100px,-210px)}}
+@keyframes petal{0%{opacity:0;transform:translate(-30px,65px)}10%{opacity:.9}35%{transform:translate(44px,250px) rotate(145deg)}65%{transform:translate(-25px,410px) rotate(220deg)}100%{opacity:0;transform:translate(109px,715px) rotate(500deg)}}
+@keyframes air-traffic{0%{opacity:0;transform:translate(365px,295px)}7%,78%{opacity:1}95%,100%{opacity:0;transform:translate(1342px,230px)}}
+.estate{width:calc(100% - var(--pad) * 2);max-width:1110px;margin:22px auto 0;padding-bottom:calc(env(safe-area-inset-bottom) + 20px);display:grid;grid-template-columns:minmax(0,1.65fr) minmax(330px,1fr);gap:18px 24px}
+.theme-choice,.estate-nav,.store-tabs{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.theme-choice{grid-column:1/-1}
+.theme-choice button,.estate-nav button,.store-tabs button,.select-list button,.shelves button,.lift button,.move-in{background:#191929;border-radius:14px;border:1px solid #343447;min-height:48px;gap:9px;font-weight:700}
+.theme-choice button{min-height:58px}
+.theme-choice button span{display:grid;text-align:left}
+.theme-choice button small{font-size:.74rem;color:var(--muted);font-weight:400}
+.theme-choice button[aria-pressed=true],.store-tabs button[aria-pressed=true],.select-list button[aria-pressed=true],.shelves button[aria-pressed=true],.lift button[aria-pressed=true]{
+ color:var(--tone);border-color:var(--tone);background:linear-gradient(135deg,var(--wash),#151727);box-shadow:inset 0 0 25px color-mix(in srgb,var(--tone),transparent 92%)}
+.theme-choice button[aria-pressed=true] small{color:var(--text)}
+.property{align-self:start;border-color:color-mix(in srgb,var(--tone) 31%,#1b192e);background:linear-gradient(130deg,var(--wash),#171725 88%)}
+.estate-title{justify-content:flex-start;gap:12px;width:100%;color:var(--tone);padding:13px 18px;text-align:left}
+.estate-title span:first-of-type{display:grid;gap:2px}
+.estate-title small,.deed>small{font-size:.72rem;color:var(--tone);letter-spacing:.12em;text-transform:uppercase;font-weight:700}
+.estate-title strong{color:var(--text);font:700 1.29rem Space;letter-spacing:-.03em}
+.estate-title .floor-sign{font:700 .94rem Space;display:flex;align-items:center;gap:5px;padding:6px 9px;border:1px solid currentColor;border-radius:8px;margin-left:auto}
+.home-scene{aspect-ratio:1.78;background:#18132a;animation:reveal .38s ease-out}
+.home-scene .scene-top{top:9px;right:9px}
+.estate-stats,.estate-stats span,.level-track>span:nth-child(2)>span,.brief-top,.bonus-log>span{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.estate-stats{padding:14px 16px;border-bottom:1px solid #ffffff13}
+.estate-stats span{font-size:.83rem;color:#c2bdd3;gap:7px}
+.estate-stats svg{color:var(--mint)}
+.estate-stats span+span svg,.gold,.brief-top b{color:#ffcd6a}
+.estate-stats b{font:700 1.3rem Space;color:var(--text)}
+.level-track{padding:17px 16px;gap:12px;text-align:left;width:100%}
+.level-track>span:nth-child(2){flex:1;display:grid;gap:6px;min-width:0}
+.level-track small{font-size:.8rem;line-height:1.35;color:#bebed5}
+.level-track span span small{white-space:nowrap}
+.level-track i{display:block;background:#ffffff1a;border-radius:7px;height:7px;overflow:hidden}
+.level-track em{background:var(--tone);display:block;height:100%;transition:width .4s}
+.rank-medal{width:38px;height:44px;display:grid;place-items:center;clip-path:polygon(50% 0,100% 21%,100% 76%,50% 100%,0 76%,0 21%);background:linear-gradient(40deg,var(--tone) 70%,#fff);color:#151326;font:700 1.29rem Space}
+.estate-menu,.brief,.select-list,.lift,.skill-block,.item-detail,.bonus-log{display:grid;gap:12px;align-content:start}
+.estate-nav button{min-height:82px;flex-direction:column}
+.estate-nav svg,.estate-tip svg,.campaign-color,.career-score button>svg,.move-in>svg,.lift button>svg,.select-list button>svg{color:var(--tone)}
+.brief{padding:21px;gap:16px}
+.brief-top{justify-content:flex-start;gap:11px}
+.brief-top>.portrait{width:43px;height:43px;flex:none;border-radius:12px}
+.brief-top>span+span{display:grid}
+.brief-top strong{color:#ff9aca;font:700 1.12rem Space}
+.brief-top b{display:flex;margin-left:auto;gap:4px}
+.brief p{line-height:1.46;color:#e6e0f0}
+.brief small{line-height:1.4}
+.estate-tip,.sheet .conditional .text{color:#c4bed7;min-height:42px;font-size:.88rem}
+.estate .primary,.in-career .sheet .primary:not(.red){background:var(--tone);color:#13121e;box-shadow:inset 0 -4px #130f2240}
+.career-score .tug{background:#363146}
+.career-score .tug i{background:var(--tone)}
+.career-score .score-gap{color:var(--tone)}
+.sheet .estate-stats{background:#0f101e;border-radius:12px;padding:11px}
+.store-tabs{grid-template-columns:repeat(4,1fr);gap:4px}
+.store-tabs button{font-size:.85rem;border-radius:10px;min-height:43px}
+.shelves{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.shelves button{min-height:98px;padding:8px 2px;flex-direction:column;gap:4px;font-size:.87rem}
+.shelves small{font-size:.75rem;display:flex;gap:3px;align-items:center;height:16px;color:#e4c690}
+.token-icon{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:11px;color:var(--ink);border:1px solid color-mix(in srgb,var(--ink),transparent 65%);background:linear-gradient(40deg,#171427,color-mix(in srgb,var(--ink) 22%,#141222))}
+.item-detail,.bonus-log,.ledger,.skill-block,.conditional{background:#121221;border:1px solid #343448;padding:13px;border-radius:12px;gap:6px}
+.item-detail small,.skill-block small,.select-list small,.lift small,.move-in small{font-weight:400;line-height:1.35}
+.select-list button,.lift button,.move-in{padding:13px;justify-content:flex-start;text-align:left;gap:12px;background:#131322}
+.select-list button>span:not(.token-icon,.card-icon),.lift button>span:nth-child(2),.move-in>span:nth-child(2){display:grid;gap:5px;flex:1}
+.select-list button>svg:last-child,.lift button>svg,.move-in>svg{width:18px}
+.select-list button>svg:first-child{margin:0 2px}
+.sheet .select-list button small:not(.gold){color:#c6c5d7}
+.lift{gap:7px}
+.lift button,.move-in{padding:8px;font-size:.92rem}
+.lift button:disabled{opacity:.86}
+.lift small,.move-in small{font-size:.79rem}
+.floor-thumb{position:relative;width:31%;height:66px;display:block;border-radius:9px;overflow:hidden}
+.floor-thumb b{position:absolute;bottom:4px;left:4px;padding:3px 6px;border-radius:4px;color:white;background:#0b0b18e6;font-size:.72rem}
+.deed{position:relative;overflow:hidden;display:grid;gap:9px;justify-items:center;text-align:center;padding:18px;color:var(--tone);border:1px solid currentColor;border-radius:15px;background:linear-gradient(150deg,var(--wash),#17162a)}
+.deed strong{font:700 2.1rem Space}
+.deed span,.deed p{font-size:.89rem;color:#eee7ff}
+.deed .primary{width:100%}
+.owned{color:#ffd665}
+.bonus-log{font-size:.88rem}
+.bonus-log b{color:var(--mint)}
+.conditional summary{cursor:pointer;font-weight:bold;color:var(--tone)}
+.conditional p{font-size:.88rem;margin:12px 0}
+.conditional>div{display:flex;gap:4px;margin-bottom:10px}
+.conditional>div button{font-size:.79rem;min-height:42px;flex:1;border-radius:9px;background:#363349}
+.conditional>div [aria-pressed=true]{color:#111225;background:var(--tone)}
+.conditional>.text,.conditional>.secondary{width:100%;font-size:.9rem}
+@media(max-width:1100px){.modes button{min-width:90px}}
+@media(max-width:900px){
+ .estate{max-width:630px;grid-template-columns:1fr;gap:10px;margin-top:10px}
+ .modes button{min-width:72px}
+ .estate-nav button{min-height:62px;font-size:.91rem;gap:5px}
+ .estate-nav svg{width:20px}
+ .estate-menu{gap:10px}
+ .brief{padding:15px;gap:10px}
+}
+@media(max-width:680px){
+ .bar{grid-template-columns:auto 1fr auto;gap:8px}
+ .modes{justify-self:center}
+ .modes button{min-width:49px;padding:0 7px}
+ .modes button svg{display:none}
+ .brand{font-size:1.11rem}
+ .level{display:none}
+}
+@media(max-width:449px){
+ .brand span{display:none}
+ .brand svg{width:30px}
+ .modes{width:100%}
+ .modes button{flex:auto;font-size:.9rem;height:39px}
+ .modes button:nth-child(2){flex-grow:1.4}
+ .estate-title{padding:8px 12px;gap:9px}
+ .estate-title strong{font-size:1.04rem}
+ .estate-title small{font-size:.64rem}
+ .estate-title>svg{width:36px}
+ .estate-stats{padding:10px 12px}
+ .estate-stats b{font-size:1.05rem}
+ .level-track{gap:8px;padding:10px 11px;font-size:.9rem}
+ .level-track small{font-size:.74rem}
+ .theme-choice,.estate-nav{gap:5px}
+ .theme-choice button{gap:5px;min-height:49px;font-size:.83rem;border-radius:11px}
+ .theme-choice button small{font-size:.68rem}
+ .brief{font-size:.935rem}
+ .brief-top>.portrait{width:36px;height:36px}
+ .estate .primary{min-height:48px}
+ .career-score .scoreboard>button>svg{width:17px}
+}
+@media(max-width:365px){
+ .bar{gap:4px}
+ .brand svg{width:22px}
+ .modes button{font-size:.82rem;padding:0 4px;min-width:44px}
+ .estate-stats span{gap:4px;font-size:.77rem}
+ .theme-choice button{font-size:.765rem;gap:4px}
+ .theme-choice svg{width:14px}
+ .level-track{gap:6px}
+ .rank-medal{width:30px;height:35px}
+ .career-score .my-score>svg,.career-score .foe-score>svg{display:none}
+ .level-track b{font-size:.82rem}
+ .shelves button{font-size:.78rem}
+}
+@media(prefers-reduced-motion:reduce){
+ .drizzle,.petal,.air-traffic,.steam,.dust{display:none}
+}
+.still :is(.drizzle,.petal,.air-traffic,.steam,.dust){display:none}
+

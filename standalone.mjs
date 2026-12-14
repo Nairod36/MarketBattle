@@ -12,8 +12,11 @@ writeFileSync('Jouer.html',launcher);
 const css=readFileSync('web/game.css','utf8').replace(/url\(['"]?\.\/(fonts\/[^'"]+\.woff)['"]?\)/g,
   (_,file)=>'url("'+data(file,'font/woff')+'")').replace(/url\(\.\/(desk|mia)\.webp\)/g,'var(--$1)');
 const js=readFileSync('web/game.js','utf8').replace(/<\/script/gi,'<\\/script')
+  .replaceAll('"./neon.webp"','window.mb.neon').replaceAll('"./skyline.webp"','window.mb.skyline')
+  .replaceAll('"./sakura.webp"','window.mb.sakura').replaceAll('"./fuji.webp"','window.mb.fuji')
+  .replaceAll('"./homes.webp"','window.mb.homes').replaceAll('"./heights.webp"','window.mb.heights')
   .replaceAll('"./room.webp"','window.mb.room').replaceAll('"./mia.webp"','window.mb.mia').replaceAll('"./trader.webp"','window.mb.trader');
-const images=Object.fromEntries(['desk','room','mia','trader'].map(name=>[name,data(name+'.webp','image/webp')]));
+const images=Object.fromEntries(['desk','room','mia','trader','homes','heights','neon','skyline','sakura','fuji'].map(name=>[name,data(name+'.webp','image/webp')]));
 const init='window.mb='+JSON.stringify(images)+';for(const [k,v] of Object.entries(window.mb))document.documentElement.style.setProperty("--"+k,"url("+v+")");';
 const html=source.replace(/  <link[^>]*>\n/g,'').replace(/<script[^>]*><\/script>/,()=>'<style>'+css+'</style>')
   .replace('</body>',()=>'<script>'+init+js+'</script></body>');

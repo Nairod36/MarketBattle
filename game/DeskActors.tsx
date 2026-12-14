@@ -11,7 +11,8 @@ const STEP=1000/24;
 // This ref-backed layer never re-renders the market with each animation frame.
 // Changing cameras hands off the same simulation instead of starting a new loop.
 export function DeskActors({b,expanded}:{b:BattleState;expanded:boolean}){
-  const {t}=useLocale();
+  const {t,lang}=useLocale();
+  const {look}=b.career;
   const canvas=useRef<HTMLCanvasElement>(null);
   const keys=useRef<HTMLButtonElement>(null),book=useRef<HTMLButtonElement>(null);
   const mouse=useRef<HTMLButtonElement>(null),cat=useRef<HTMLButtonElement>(null);
@@ -37,7 +38,7 @@ export function DeskActors({b,expanded}:{b:BattleState;expanded:boolean}){
       if(!reduce && previous)life.tick(Math.min((at-previous)/1000,.15));
       previous=at;
       const q=catPose(life);
-      drawDesk(context!,sheet,pose(life),q);
+      drawDesk(context!,sheet,pose(life),q,look);
       if(q.pettable!==lastPettable){
         lastPettable=q.pettable;
         allowPet(q.pettable);
@@ -86,7 +87,7 @@ export function DeskActors({b,expanded}:{b:BattleState;expanded:boolean}){
       preference.removeEventListener('change',resume);
       sheet.onload=null;sheet.onerror=null;
     };
-  },[active,desk,quiet]);
+  },[active,desk,quiet,look]);
   function cue(action:Activity){
     if(!quiet && !window.matchMedia('(prefers-reduced-motion: reduce)').matches){
       desk.cue(action);
@@ -97,6 +98,8 @@ export function DeskActors({b,expanded}:{b:BattleState;expanded:boolean}){
     {failure && <div className="still-office" aria-hidden="true"/>}
     <canvas className="actors" ref={canvas} width={W/SCALE} height={Math.round(H/SCALE)} aria-hidden="true"/>
     {!failure && <>
+      <button className="monitor-hit" aria-label={lang==='en'?'Show the next stock on the monitor':'Afficher le titre suivant à l’écran'} onClick={b.scan}/>
+      <button className="wardrobe-hit" aria-label={lang==='en'?'Customize the trader':'Personnaliser le personnage'} onClick={()=>b.show('store')}/>
       <button className="desk-hit" ref={keys} aria-label={t('Taper au clavier')} onClick={()=>cue('type')}/>
       <button className="desk-hit" ref={mouse} aria-label={t('Utiliser la souris')} onClick={()=>cue('mouse')}/>
       <button className="desk-hit" ref={book} aria-label={t('Consulter le carnet')} onClick={()=>cue('notes')}/>

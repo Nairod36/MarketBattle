@@ -2,6 +2,7 @@
 
 Jeu de bourse fictive en français et en anglais, conçu pour le téléphone. Chaque joueur commence avec 100 $ virtuels et gère son portefeuille pendant cinq journées. Les nouvelles de Mia influencent la séance suivante. Les quêtes rapportent de l’expérience.
 
+- **Carrière** — trois campagnes indépendantes avec une progression de la loge au penthouse. Chaque bâtiment a six pièces à débloquer, un pouvoir et un contrat spécial.
 - **Circuit solo** — atteindre 110 $ et dépasser Nox, puis Iris et Kyo. Chaque victoire débloque le rival suivant. Les parties commencées avant la version 1.3 conservent leur ancien objectif.
 - **Duel** — affronter un ami par code ou à tour de rôle sur le même écran. Le portefeuille le mieux valorisé remporte les 200 $ fictifs du pot. En cas d’égalité, chacun récupère 100 $.
 
@@ -17,9 +18,27 @@ Tap the **EN** globe on the trading floor or choose **Paramètres → Langue →
 
 Après extraction, ouvre **Jouer.html** dans un navigateur récent. Garde le dossier web à côté du lanceur. Pour obtenir une version en un seul fichier à partager, lance `node standalone.mjs` avec Node.js 24. Le fichier **MarketBattle-hors-ligne.html** regroupe le jeu, les images et les polices. Le mode solo et le duel sur un seul écran fonctionnent sans serveur. Certains aperçus de fichiers mobiles bloquent les scripts. Dans ce cas, utilise la version servie par ordinateur.
 
+## Les trois campagnes
+
+Dans **Carrière**, touche **Londres 90**, **Cyberpunk** ou **Sakura**. Le changement de campagne conserve les contrats et les inventaires dans ce navigateur. Les urgences restent en temps réel. Les ordres, les cartes et les pouvoirs de carrière ne modifient jamais le duel.
+
+| Campagne | Spécialité | Pouvoir utilisable une fois par contrat | Condition du contrat spécial |
+| --- | --- | --- | --- |
+| Londres 90 · Tour Horizon | Avec 25 % en espèces, la moitié des pertes du jour est couverte dans la limite de 2 $. | Garantie couvre jusqu’à 5 $ ce jour-là, même sans réserve. | Détenir des titres et garder au moins 25 % du capital de la veille en espèces pendant trois clôtures. |
+| Cyberpunk · Tour Néon | Un ordre manuel sur le bon pronostic rapporte 1,50 $. Chaque urgence rapporte 2 $. | Overclock ajoute trois ordres ce jour-là. | Réussir trois pronostics. |
+| Sakura · Résidence Sakura | À partir de deux clôtures, chaque titre conservé rapporte 0,75 $ par jour, dans la limite de deux titres. | Floraison rapporte 1,50 $ par jour de détention de la plus ancienne position ouverte, jusqu’à 6 $. | Garder un titre pendant trois clôtures consécutives. |
+
+Commence avec 40 $ fictifs et signe un contrat de cinq jours. Choisis un talent parmi trois au début des jours 2 et 4. Les talents disparaissent au terme du contrat. Les gains et pertes sont reportés sur le suivant, avec une réserve minimale de 20 $. La prime exige d’atteindre la cible et les conditions du contrat.
+
+Le **Bilan** montre les 30 derniers contrats. La **Boutique** propose des tenues, pelages, objets de bureau, cartes et bonus. Les achats se font entre les contrats. Chaque tranche de 25 XP de contrat rapporte un point, avec deux points supplémentaires en cas de victoire. L’équipement visuel de la campagne sélectionnée habille aussi le personnage en partie rapide.
+
+L’**Ascenseur** permet de revisiter les pièces débloquées aux seuils de 0, 150, 800, 1 500, 2 300 et 3 300 XP. Le deuxième palier ouvre les ordres automatiques à la clôture. Le troisième affiche les probabilités de hausse. Le cinquième ajoute un ordre quotidien. Au dernier palier, réunis 200 $ pour acheter le bâtiment pour 180 $, conserver 20 $ et toucher 6 $ de loyers par contrat avec au moins un ordre.
+
 ## Le bureau animé
 
 Le trader surveille son écran, tape sur le clavier, manipule la souris et se tourne vers son carnet. Touche l’un de ces trois objets pour lui proposer un geste. Un ordre déclenche une saisie au clavier et un pronostic un mouvement de souris. Le chat s’étire, quitte la table et revient quelques secondes plus tard. Une caresse retarde son départ.
+
+Touche le moniteur pour passer au titre suivant et le personnage pour accéder à la boutique. Les ordres manuels affichent le symbole, le sens et la quantité. Le personnage réagit aux résultats lors de la réouverture du marché.
 
 La vue agrandie conserve la même animation. Celle-ci s’interrompt quand le bureau sort de l’écran ou que l’onglet est masqué. Les chronomètres des duels et des urgences continuent. Pour figer les personnages, choisis les animations réduites dans les paramètres ou sur ton appareil.
 

@@ -61,6 +61,58 @@ try{
   assert.equal((await saved(a)).market.deadline,deadline);
   console.log('320px · language switch, purchase, reload, settings, closing and rush timer OK');
 
+  const career=await phone('en-GB',360);
+  const data=()=>career.evaluate(()=>JSON.parse(localStorage.getItem('marketbattle-v1')));
+  const solo=await saved(career);
+  await button(career,'Career');
+  await career.locator('.estate').waitFor();
+  for(const [index,tower] of ['Horizon Tower','Neon Spire','Sakura Heights'].entries()){
+    await career.locator('.theme-choice button').nth(index).tap();
+    await career.locator('.estate-title').filter({hasText:tower}).waitFor();
+    assert.ok(await career.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    await button(career,'Elevator');
+    assert.equal(await career.locator('.lift button').count(),6);
+    assert.equal(await career.locator('.lift button:disabled').count(),5);
+    await button(career,'Close');
+  }
+  await button(career,'Shop');
+  await tap(career,'.sheet .primary');
+  await button(career,'Close');
+  assert.equal((await data()).campaigns.sakura.bank,3700);
+  await button(career,'Choose a contract');
+  await tap(career,'.sheet .primary');
+  await tap(career,'.career-score .score-gap');
+  await button(career,'Activate now');
+  await career.locator('.stock').first().tap();
+  await tap(career,'.sheet .primary');
+  await tap(career,'.next');
+  await career.locator('.select-list button').first().tap();
+  await button(career,'Start day 2');
+  await career.locator('.panic').waitFor();
+  const active=(await data()).campaigns.sakura.trip;
+  assert.equal(active.picks.length,1);
+  assert.equal(active.skillDay,1);
+  await button(career,'Career');
+  await career.locator('.theme-choice button').nth(1).tap();
+  await button(career,'Choose a contract');
+  await tap(career,'.sheet .primary');
+  await tap(career,'.career-score .score-gap');
+  await button(career,'Activate now');
+  await career.locator('.power-meter').filter({hasText:'6/6'}).waitFor();
+  await career.reload();
+  await career.locator('.career-score').waitFor();
+  await button(career,'Career');
+  await career.locator('.theme-choice button').nth(2).tap();
+  await tap(career,'.brief .primary');
+  await career.locator('.career-score').waitFor();
+  const current=await data();
+  assert.deepEqual(current.campaigns.sakura.trip,active);
+  assert.equal(current.campaigns.london.trip,null);
+  assert.equal(current.campaigns.cyber.bank,4000);
+  assert.deepEqual(current.solo,solo);
+  await career.close();
+  console.log('360px · 3 campaigns, 18 floors, shop, ability, draft and independent resume OK');
+
   const b=await phone('en-GB',390);
   await language(b,'en');
   await checkControls(b);

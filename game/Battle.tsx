@@ -1,24 +1,27 @@
 "use client";
 import {useLocale,LanguageProvider,LanguageSwitch} from './Language';
+import {CareerHome,CareerHUD} from './CareerUI';
+import {useGuide} from './guide';
 import {useEffect} from 'react';
 import {CardButton,Race} from './CircuitUI';
 import {Studio,Forecast,Receipt} from './Studio';
-import {ChartCandlestick, Gamepad2, Swords, Settings, PieChart, Volume2, VolumeX,
+import {ChartCandlestick, Building2, Gamepad2, Swords, Settings, PieChart, Volume2, VolumeX,
   Star, Check, Zap, History, Maximize, Timer, Radio, CircleHelp, AlarmClock, ScrollText,
   ChevronRight, FastForward, HandCoins} from 'lucide-react';
 import {Badge,Brand,Pixel,Graph} from './Art';
-import {DAYS,ORDERS,TARGET,companies,change,last,count,urgency,questProgress} from './engine';
+import {DAYS,TARGET,companies,change,last,count,urgency,questProgress} from './engine';
 import {useBattle,type BattleState as B} from './useBattle';
 import {Panels} from './Panels';
 import {timer} from './format';
 
 function Header({b}:{b:B}){
-  const {t}=useLocale();
+  const {t,L}=useGuide();
   return <header><div className="bar">
     <Brand/>
     <nav className="modes" aria-label={t('Mode de jeu')}>
       <button aria-pressed={b.mode==='solo'} onClick={()=>b.mode==='solo'?b.show('league'):b.go('solo')}><Gamepad2/>Solo</button>
-      <button aria-pressed={b.mode!=='solo'} onClick={()=>{b.report('');b.show('duel')}}><Swords/>{t('Duel')}</button>
+      <button aria-pressed={b.inCareer} onClick={()=>b.go('career')}><Building2/>{L('Carrière','Career')}</button>
+      <button aria-pressed={b.local||b.online} onClick={()=>{b.report('');b.show('duel')}}><Swords/>{t('Duel')}</button>
     </nav>
     <div className="options">
       <button className="profile" aria-label={t('Mon profil')} onClick={()=>b.show('profile')}>
@@ -46,7 +49,7 @@ function Desk({b}:{b:B}){
         <LanguageSwitch/>
         <button className="expand" aria-label={t('Agrandir la scène')} onClick={()=>b.show('scene')}><Maximize size={18}/></button>
       </div>
-      {b.mode!=='solo' && <button className="versus" onClick={()=>b.show('duel')}><Swords size={16}/>{t('Joueur')} {b.seat+1} {b.online && b.link?.view.otherReady && <span>{t('Rival prêt')}</span>}
+      {(b.local||b.online) && <button className="versus" onClick={()=>b.show('duel')}><Swords size={16}/>{t('Joueur')} {b.seat+1} {b.online && b.link?.view.otherReady && <span>{t('Rival prêt')}</span>}
         {b.online && <><Timer size={16}/>{timer(b.seconds)}</>}</button>}
     </div>
     <button className="dialogue" onClick={()=>b.show('news')} aria-label={t('Lire le flash info de Mia')}>
@@ -66,7 +69,7 @@ function Console({b}:{b:B}){
   const done=me.quests.includes(day);
   const blocked=me.ready || b.busy || online && !b.seconds;
   return <>
-    <Race b={b}/>
+    {b.trip?<CareerHUD b={b}/>:<Race b={b}/>}
     <div className="actions">
       <button className={'mission-bar mobile '+(rush?'rushing':done?'cleared':'')} onClick={()=>b.show('quests')}>
         {rush?<AlarmClock size={16}/>:done?<Check size={16}/>:<ScrollText size={16}/>}
@@ -85,13 +88,13 @@ function Market({b}:{b:B}){
   const {t,money,percent,events}=useLocale();
   const {tab,positions,market:m,me}=b;
   const held=me.holdings.filter(Boolean).length;
-  const left=ORDERS-count(me,m.day);
+  const left=b.orders-count(me,m.day);
   const event=m.event===undefined?undefined:events[m.event];
   return <section className="panel market" aria-label={t('Marché et positions')}>
     <div className="tabs">
       <button aria-pressed={!tab} onClick={()=>positions(false)}><ChartCandlestick/>{t('Marché')}</button>
       <button aria-pressed={tab} onClick={()=>positions(true)}><PieChart/>{t('Positions')} <span className="number">{held}</span></button>
-      <button className="power-meter" aria-label={t('{n} ordres disponibles · Historique',{n:left})} onClick={()=>b.show("orders")}><Zap size={17} fill="currentColor"/>{left}/{ORDERS}</button>
+      <button className="power-meter" aria-label={t('{n} ordres disponibles · Historique',{n:left})} onClick={()=>b.show("orders")}><Zap size={17} fill="currentColor"/>{left}/{b.orders}</button>
     </div>
     <div className="rows">
       {companies.map((c,i)=>{
@@ -143,18 +146,18 @@ function Game() {
   useEffect(()=>{
     document.documentElement.classList.toggle('still',!!b.save.motionOff);
   },[b.save.motionOff]);
-  return <>
+  return <div className={b.inCareer?'in-career '+b.career.theme:'classic-game'}>
     <Header b={b}/>
-    {playing ? <main className="board">
+    {b.hub?<CareerHome b={b}/>:playing ? <main className="board">
       <Desk b={b}/>
       <Console b={b}/>
       <aside><Market b={b}/><Quest b={b}/></aside>
       <footer><button onClick={()=>b.show('rules')}><CircleHelp size={16}/>{t('Comment jouer ?')}</button>
-        <span>{b.mode==='solo'?t('Objectif solo')+' · '+money(TARGET,0):t('Pot du duel · 200 $')} <i/> {t('Argent fictif')}</span>
+        <span>{b.trip?money(b.trip.target):b.mode==='solo'?t('Objectif solo')+' · '+money(TARGET,0):t('Pot du duel · 200 $')} <i/> {t('Argent fictif')}</span>
       </footer>
     </main>:<div className="backdrop"/>}
     <Panels b={b}/><Receipt b={b}/>
     {b.online && b.problem && !b.modal && <button className="connection" onClick={()=>b.show('duel')}>{message(b.problem)} · {t('Salon')}</button>}
     <div className={'toast '+(b.notice?'visible':'')} aria-live="polite">{message(b.notice)}</div>
-  </>
+  </div>
 }

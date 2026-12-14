@@ -122,7 +122,7 @@ export function questProgress(p:Player,day:number) {
   else if(day===4) n=count(p,day);
   return {n,target};
 }
-export function apply(p:Player,m:Market,a:Action,now=Date.now()) {
+export function apply(p:Player,m:Market,a:Action,now=Date.now(),maxOrders=ORDERS) {
   if(p.ready || m.day>DAYS) throw Error('Séance terminée.');
   if(a?.kind==='card'){
     if(!deck.includes(a.card))throw Error('Carte inconnue.');
@@ -142,7 +142,7 @@ export function apply(p:Player,m:Market,a:Action,now=Date.now()) {
   const {asset,side,qty}=a.order;
   if(!Number.isInteger(asset) || !companies[asset] || !Number.isSafeInteger(qty) || qty<1 || qty>10000 ||
     (side!=='buy' && side!=='sell')) throw Error('Ordre invalide.');
-  if(count(p,m.day)>=ORDERS) throw Error('Plus d’ordres disponibles pour cette journée.');
+  if(count(p,m.day)>=maxOrders) throw Error('Plus d’ordres disponibles pour cette journée.');
   const price=last(m.charts[asset]), total=price*qty;
   const buy=side==='buy', owned=p.holdings[asset];
   if(buy && total>p.cash) throw Error('Solde insuffisant.');

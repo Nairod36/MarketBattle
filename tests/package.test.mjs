@@ -7,7 +7,10 @@ import assert from 'node:assert/strict';
 test('Le fichier autonome contient la scène, les polices et un script complet',()=>{
   execFileSync(process.execPath,['standalone.mjs'],{cwd:new URL('../',import.meta.url)});
   const h=readFileSync(new URL('../MarketBattle-hors-ligne.html',import.meta.url),'utf8');
-  assert.equal(h.match(/data:image\/webp/g)?.length,4);
+  assert.equal(h.match(/data:image\/webp/g)?.length,10);
+  assert(!h.includes('./neon.webp') && !h.includes('./skyline.webp'));
+  assert(!h.includes('./sakura.webp') && !h.includes('./fuji.webp'));
+  assert(!h.includes('./homes.webp') && !h.includes('./heights.webp'));
   assert(!h.includes('./room.webp') && !h.includes('./mia.webp') && !h.includes('./trader.webp'));
   assert.equal(h.match(/data:font\/woff/g)?.length,4);
   assert(h.includes('data:image/webp;base64,'));
@@ -19,7 +22,7 @@ test('Le fichier autonome contient la scène, les polices et un script complet',
 test('Les ressources du manifeste et du jeu sont présentes dans la distribution',()=>{
   const web=new URL('../web/',import.meta.url);
   const manifest=JSON.parse(readFileSync(new URL('manifest.webmanifest',web)));
-  for(const file of [...manifest.icons.map(i=>i.src.slice(1)),'sw.js','game.js','game.css','index.html','desk.webp','room.webp','mia.webp','trader.webp']){
+  for(const file of [...manifest.icons.map(i=>i.src.slice(1)),'sw.js','game.js','game.css','index.html','desk.webp','homes.webp','heights.webp','neon.webp','skyline.webp','sakura.webp','fuji.webp','room.webp','mia.webp','trader.webp']){
     assert.ok(existsSync(new URL(file,web)),file);
   }
   assert.equal(manifest.display,'standalone');
