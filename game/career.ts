@@ -1,4 +1,4 @@
-import {apply,bias,closeDay,DAYS,last,ORDERS,ROUND,start,urgency,value,volatility,xp,
+import {apply,bias,closeDay,DAYS,last,ORDERS,ROUND,start,urgency,value,xp,
   type Action,type Game,type Market,type Order} from './engine.ts';
 
 // Only this client-side mode owns a bank and equipment. Duel snapshots stay unchanged.
@@ -20,12 +20,23 @@ export const powers=['dividend','cushion','signal','speed','maker','extra'] as c
 export type Power=typeof powers[number];
 export const extras=['coupon','rally','conviction'] as const;
 export type Extra=typeof extras[number];
+export const supplies=['ticket','policy','wire'] as const;
+export type Supply=typeof supplies[number];
 export const shop={
   basic:     {slot:'wear',level:1,cash:0,points:0,color:'#9683ef'},
   ember:     {slot:'wear',level:1,cash:300,points:0,color:'#ff855c'},
   lagoon:    {slot:'wear',level:2,cash:500,points:0,color:'#35edca'},
   sakura:    {slot:'wear',level:3,cash:750,points:5,color:'#ff86cd'},
   solar:     {slot:'wear',level:5,cash:1500,points:12,color:'#ffda74'},
+  alpine:    {slot:'wear',level:2,cash:550,points:3,color:'#99edc1'},
+  comet:     {slot:'wear',level:6,cash:1800,points:14,color:'#acbdfd'},
+  calico:    {slot:'cat',level:2,cash:400,points:3,color:'#f6a053'},
+  mist:      {slot:'cat',level:4,cash:650,points:6,color:'#9799b4'},
+  bonsai:    {slot:'prop',level:2,cash:550,points:4,color:'#7ec891'},
+  hourglass: {slot:'prop',level:5,cash:950,points:9,color:'#ffd87e'},
+  ticket:    {slot:'supply',level:1,cash:100,points:0,color:'#80e2d5'},
+  policy:    {slot:'supply',level:2,cash:120,points:1,color:'#84bfff'},
+  wire:      {slot:'supply',level:3,cash:0,points:3,color:'#eebbff'},
   tuxedo:    {slot:'cat',level:1,cash:0,points:0,color:'#b8a6ff'},
   ginger:    {slot:'cat',level:1,cash:0,points:4,color:'#ffac5d'},
   cloud:     {slot:'cat',level:3,cash:500,points:4,color:'#a3e0ff'},
@@ -42,9 +53,9 @@ export const shop={
 export type Item=keyof typeof shop;
 export type Look={wear:Item;cat:Item;prop:Item};
 export type Trigger=Order & {percent:number};
-export type Effect={special:number;skill:boolean;extra?:Extra;cardGain:number;perks:number;auto?:Trigger;filled?:boolean};
+export type Effect={supply?:Supply;refund?:number;special:number;skill:boolean;extra?:Extra;cardGain:number;perks:number;auto?:Trigger;filled?:boolean};
 export type Trip=Game & {
-  theme:Theme;skillDay?:number;streaks:number[];progress:number;contract:Contract;target:number;review:boolean;picks:Power[];offers:Power[];effects:Effect[];
+  theme:Theme;supply?:Supply;skillDay?:number;streaks:number[];progress:number;contract:Contract;target:number;review:boolean;picks:Power[];offers:Power[];effects:Effect[];
   card?:Extra;auto?:Trigger;
 };
 export type RecordLine={
@@ -53,7 +64,7 @@ export type RecordLine={
 };
 export type Career={
   theme:Theme;owner:boolean;floor:number;bank:number;peak:number;rep:number;points:number;played:number;won:number;streak:number;
-  owned:Item[];look:Look;log:RecordLine[];trip:Trip|null;
+  stock?:Partial<Record<Supply,number>>;owned:Item[];look:Look;log:RecordLine[];trip:Trip|null;
 };
 export function newCareer(theme:Theme='london'):Career{
   return {theme,owner:false,floor:1,bank:seedMoney,peak:seedMoney,rep:0,points:0,played:0,won:0,streak:0,
@@ -73,22 +84,31 @@ export function buyTower(c:Career):Career{
 export function canUse(c:Career,id:Item){
   const item=shop[id];
   if(!item)return false;
+  if(item.slot==='supply'&&(c.stock?.[id as Supply]??0)>=9)return false;
   if(c.owned.includes(id))return item.slot in c.look;
   return !c.trip && rank(c.rep)>=item.level && c.points>=item.points && c.bank-item.cash>=reserve;
 }
 export function acquire(c:Career,id:Item){
   if(!canUse(c,id))return c;
   const {slot,cash,points}=shop[id],owned=c.owned.includes(id);
+  if(slot==='supply')return {...c,bank:c.bank-cash,points:c.points-points,
+    stock:{...c.stock,[id]:(c.stock?.[id as Supply]??0)+1}};
   const look=slot in c.look?{...c.look,[slot]:id}:c.look;
   return owned?{...c,look}:{...c,bank:c.bank-cash,points:c.points-points,owned:[...c.owned,id],look};
 }
+export function useSupply(c:Career,id:Supply):Career{
+  const r=c.trip,n=c.stock?.[id]??0;
+  if(!r||!supplies.includes(id)||r.supply||r.review||r.market.day>DAYS||n<1||
+    (id==='wire'&&r.market.day===DAYS)||rank(c.rep)<shop[id].level)return c;
+  return {...c,stock:{...c.stock,[id]:n-1},trip:{...r,supply:id}};
+}
 export const objective=(c:Career,contract:Contract)=>Math.ceil(c.bank*(100+contracts[contract].rate+rank(c.rep)-1)/100);
-export function launch(c:Career,contract:Contract,rng=Math.random):Career{
+export function launch(c:Career,contract:Contract):Career{
   if(c.trip||!Object.hasOwn(contracts,contract))return c;
-  const game=start();
+  const cycle=c.played+themes.indexOf(c.theme)*5+(['blend','calm','dash'] as const).indexOf(contract)*2;
+  const game=start(false,false,0,'beginner',cycle,rank(c.rep));
   const p=game.players[0];
   p.cash=c.bank;p.values=[p.cash];
-  game.market.news.asset=Math.floor(rng()*game.market.charts.length);
   return {...c,trip:{...game,theme:c.theme,streaks:p.holdings.slice(),progress:0,contract,target:objective(c,contract),review:false,picks:[],offers:[],effects:[]}};
 }
 export function condition(trip:Trip){
@@ -101,7 +121,7 @@ export function activate(c:Career):Career{
   if(!r || r.review || r.skillDay)return c;
   return {...c,trip:{...r,skillDay:r.market.day}};
 }
-export const orderLimit=(c:Career)=>ORDERS+(c.theme==='cyber'&&c.trip?.skillDay===c.trip?.market.day&&c.trip?3:0)+Number(c.trip?.picks.includes('extra')??false)+Number(rank(c.rep)>=5);
+export const orderLimit=(c:Career)=>ORDERS+Number(c.trip?.supply==='ticket')+(c.theme==='cyber'&&c.trip?.skillDay===c.trip?.market.day&&c.trip?3:0)+Number(c.trip?.picks.includes('extra')??false)+Number(rank(c.rep)>=5);
 export const bonusHand=(c:Career)=>extras.filter(id=>c.owned.includes(id)&&!c.trip?.effects.some(r=>r.extra===id));
 export function playBonus(c:Career,id:Extra):Career{
   const r=c.trip;
@@ -124,11 +144,8 @@ export function triggerPrice(m:Market,o:Trigger){
   const threshold=last(m.charts[o.asset])*(100+o.percent)/100;
   return o.percent<0?Math.floor(threshold):Math.ceil(threshold);
 }
-// Account for rounding to a whole cent. A flat close is not a rise.
-export function odds(m:Market,asset:number){
-  const v=volatility(m),drift=bias(m,asset);
-  return Math.round(Math.min(1,Math.max(0,(v+drift-.5/last(m.charts[asset]))/(2*v)))*100);
-}
+// A directional score from the opening signals, not a probability.
+export const strength=(m:Market,asset:number)=>Math.round(bias(m,asset)*1000)/10;
 export function openDay(c:Career,choice?:Power,now=Date.now()):Career{
   const r=c.trip;
   if(!r?.review || (r.offers.length?(!choice||!r.offers.includes(choice)):choice!==undefined))return c;
@@ -158,6 +175,7 @@ export function careerMove(c:Career,a:Action,now=Date.now(),rng=Math.random):Car
   if(!c.trip||c.trip.review||c.trip.market.day>DAYS)return c;
   const r=structuredClone(c.trip),p=r.players[0],m=r.market;
   if(a.kind==='card' && r.card)return c;
+  m.rank=rank(c.rep);
   apply(p,m,a,now,orderLimit(c));
   if(a.kind!=='end')return {...c,trip:r};
 
@@ -177,8 +195,14 @@ export function careerMove(c:Career,a:Action,now=Date.now(),rng=Math.random):Car
     return n+1;
   });
   const sold=p.trades.some(o=>o.day===day&&o.side==='sell');
-  closeDay(r,false,now,rng);
+  closeDay(r,false,now);
   const report=p.history!.at(-1)!;
+  const execution=report.execution;
+  if(execution?.filled&&execution.kind!=='short'){
+    const i=execution.asset;
+    if(!p.holdings[i])r.streaks[i]=0;
+    else if(execution.kind==='dip'&&p.holdings[i]===execution.qty)r.streaks[i]=1;
+  }
   const up=report.moves.filter(n=>n>0).length;
   const longest=Math.max(0,...r.streaks);
   if(c.theme==='london'&&liquidReserve&&held)r.progress++;
@@ -197,7 +221,9 @@ export function careerMove(c:Career,a:Action,now=Date.now(),rng=Math.random):Car
   };
   const perks=r.picks.reduce((sum,key)=>sum+gains[key],0)
     +(c.owned.includes('grant')&&p.quests.includes(day)?50:0);
-  const effect:Effect={perks,cardGain,extra:r.card,auto,skill,special};
+  const refund=r.supply==='policy'?Math.min(Math.round(c.bank*.05),Math.max(0,damage-special-perks-cardGain)):0;
+  const effect:Effect={perks,cardGain,extra:r.card,auto,skill,special,supply:r.supply,refund};
+  p.cash+=refund;
   p.cash+=perks+cardGain+special;
 
   // Conditional trades execute once at the closing price, after all price movements.
@@ -216,10 +242,10 @@ export function careerMove(c:Career,a:Action,now=Date.now(),rng=Math.random):Car
       if(p.holdings.filter(Boolean).length>=2)p.quests.push(2);
     }
   }
-  report.difference+=effect.perks+cardGain+special;
+  report.difference+=effect.perks+cardGain+special+refund;
   p.values[p.values.length-1]=value(p,m);
   r.effects.push(effect);
-  delete r.card; delete r.auto;
+  delete r.card; delete r.auto; delete r.supply;
   if(day===DAYS)return settle(c,r);
   r.review=true;
   m.deadline=0;

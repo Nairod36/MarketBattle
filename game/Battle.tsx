@@ -2,12 +2,13 @@
 import {useLocale,LanguageProvider,LanguageSwitch} from './Language';
 import {CareerHome,CareerHUD} from './CareerUI';
 import {useGuide} from './guide';
-import {useEffect,useRef} from 'react';
+import {Journal} from './ExchangeUI';
+import {useEffect,useRef,useState} from 'react';
 import {CardButton,Race} from './CircuitUI';
 import {Studio,Forecast,Receipt} from './Studio';
 import {ChartCandlestick, Building2, Gamepad2, Swords, Settings, PieChart, Volume2, VolumeX,
   Star, Check, Zap, History, Maximize, Timer, Radio, CircleHelp, AlarmClock, ScrollText,
-  ChevronRight, FastForward, HandCoins} from 'lucide-react';
+  Newspaper, ChevronRight, FastForward, HandCoins} from 'lucide-react';
 import {Badge,Brand,Pixel,Graph} from './Art';
 import {DAYS,companies,change,last,count,urgency,questProgress} from './engine';
 import {useBattle,type BattleState as B} from './useBattle';
@@ -21,7 +22,7 @@ function Header({b}:{b:B}){
   return <header><div className="bar">
     <Brand/>
     <nav className="modes" aria-label={t('Mode de jeu')}>
-      <button aria-pressed={b.mode==='solo'} onClick={()=>b.mode==='solo'?b.show('league'):b.go('solo')}><Gamepad2/>Solo</button>
+      <button aria-pressed={b.mode==='solo'} onClick={()=>b.mode==='solo'?b.show('league'):b.go('solo')}><Gamepad2/><span>{L('Partie rapide','Quick play')}</span></button>
       <button aria-pressed={b.inCareer} onClick={()=>b.go('career')}><Building2/>{L('Carrière','Career')}</button>
       <button aria-pressed={b.local||b.online} onClick={()=>{b.report('');b.show('duel')}}><Swords/>{t('Duel')}</button>
     </nav>
@@ -88,17 +89,19 @@ function Console({b}:{b:B}){
 }
 function Market({b}:{b:B}){
   const {t,money,percent,events}=useLocale();
+  const [feed,read]=useState(false);
   const {tab,positions,market:m,me}=b;
   const held=me.holdings.filter(Boolean).length;
   const left=b.orders-count(me,m.day);
   const event=m.event===undefined?undefined:events[m.event];
   return <section className="panel market" aria-label={t('Marché et positions')}>
     <div className="tabs">
-      <button data-step="market" aria-pressed={!tab} onClick={()=>positions(false)}><ChartCandlestick/>{t('Marché')}</button>
-      <button data-step="positions" aria-pressed={tab} onClick={()=>positions(true)}><PieChart/>{t('Positions')} <span className="number">{held}</span></button>
+      <button data-step="market" aria-pressed={!tab&&!feed} onClick={()=>{read(false);positions(false)}}><ChartCandlestick/>{t('Marché')}</button>
+      <button data-step="positions" aria-pressed={tab&&!feed} onClick={()=>{read(false);positions(true)}}><PieChart/>{t('Positions')} <span className="number">{held}</span></button>
+      <button data-step="journal" className="news-tab" aria-pressed={feed} onClick={()=>{read(true);positions(false);b.desk.cue('notes')}}><Newspaper/>News</button>
       <button className="power-meter" aria-label={t('{n} ordres disponibles · Historique',{n:left})} onClick={()=>b.show("orders")}><Zap size={17} fill="currentColor"/>{left}/{b.orders}</button>
     </div>
-    <div className="rows">
+    {feed?<Journal b={b}/>:<div className="rows">
       {companies.map((c,i)=>{
         const shares=me.holdings[i];
         if(tab && !shares)return null;
@@ -116,8 +119,8 @@ function Market({b}:{b:B}){
         </button>
       })}
       {tab && !held && <div className="empty"><HandCoins size={36}/><h3>{t('Aucune position')}</h3><p>{t('Choisis une entreprise sur le marché pour acheter ta première action.')}</p><button className="secondary" onClick={()=>positions(false)}>{t('Voir le marché')}</button></div>}
-    </div>
-    {tab && <button className="activity" onClick={()=>b.show('orders')}><History size={17}/>{t('Historique des ordres')}</button>}
+    </div>}
+    {tab && !feed && <button className="activity" onClick={()=>b.show('orders')}><History size={17}/>{t('Historique des ordres')}</button>}
   </section>
 }
 export function Quest({b}:{b:B}){
@@ -161,7 +164,7 @@ function Game() {
       <Console b={b}/>
       <aside><Market b={b}/><Quest b={b}/></aside>
       <footer><button onClick={b.teach}><CircleHelp size={16}/>{t('Comment jouer ?')}</button>
-        <span>{b.trip?money(b.trip.target):b.mode==='solo'?t('Objectif solo')+' · '+money(b.targetCash,0):t('Pot du duel · 200 $')} <i/> {t('Argent fictif')}</span>
+        <span>{b.trip?money(b.trip.target):b.mode==='solo'?t('Objectif de partie')+' · '+money(b.targetCash,0):t('Pot du duel · 200 $')} <i/> {t('Argent fictif')}</span>
       </footer>
     </main>:<div className="backdrop"/>}
     <Panels b={b}/><Receipt b={b}/>

@@ -4,6 +4,7 @@
 !game/
 game/*
 !game/engine.ts
+!game/market.ts
 !game/rooms.ts
 !game/outfit.ts
 !game/career.ts

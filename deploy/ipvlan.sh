@@ -22,7 +22,7 @@ net=marketbattle-edge
 proxy=marketbattle-https
 storage=marketbattle-caddy-data
 cd "$(dirname "$0")/.."
-for file in deploy/Dockerfile server.mjs package.json game/{engine,rooms,career,outfit,progress}.ts local/{db,accounts}.mjs drizzle/0000_rooms.sql web/{index.html,game.js,game.css}; do
+for file in deploy/Dockerfile server.mjs package.json game/{engine,market,rooms,career,outfit,progress}.ts local/{db,accounts}.mjs drizzle/0000_rooms.sql web/{index.html,game.js,game.css}; do
   [[ -f $file ]] || fail "Fichier manquant : $file"
 done
 for cmd in ip docker awk sha256sum grep getent sort mktemp; do

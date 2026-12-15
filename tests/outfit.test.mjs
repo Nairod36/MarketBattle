@@ -10,7 +10,10 @@ test('Aucune pièce de la boutique ne devient un équipement solo ou duel, même
     for(const id of Object.keys(shop)){
       c=acquire(c,id);
       const save=JSON.parse(JSON.stringify(c));
-      assert.ok(save.owned.includes(id));
+      if(shop[id].slot==='supply'){
+        assert.equal(save.stock[id],1);
+        assert.ok(!save.owned.includes(id));
+      }else assert.ok(save.owned.includes(id));
       assert.deepEqual(modeLook('career',save,[]),c.look);
       for(const mode of ['solo','local','online']){
         assert.deepEqual(modeLook(mode,save,[0,1,2],id),plain);

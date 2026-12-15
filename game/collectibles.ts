@@ -16,7 +16,23 @@ export function collectible(c:Ctx,id:Item){
     oval(x,y+4,16,16,dim,ink,3);oval(x,y,16,16,warm,ivory,3);
     oval(x,y,11,11,'#d48239',dim,2);path('M'+x+' '+(y-9)+'l6 9 -6 9 -6 -9Z',ivory);
   }
-  if(id==='coupon'){
+  if(id==='ticket'){
+    c.save();c.translate(60,74);c.rotate(-.34);
+    path('M-42 -28H41V-9Q26 0 41 9V28H-42V9Q-26 0 -42 -9Z',color,ink,4);
+    for(let y=-22;y<=22;y+=9)box(13,y,3,5,ink);
+    line('M-25 1H4M-10 -14V16',ink,8);
+    line('M-25 0H4M-10 -15V15',ivory,4);
+    c.restore();coin(85,98);
+  }else if(id==='policy'){
+    path('M60 28L94 43V66Q94 94 60 111Q26 94 26 66V43Z',color,ink,5);
+    path('M60 38L84 49V68Q84 87 60 99Z','#426cb0');
+    line('M40 67L55 82L82 54',ink,10);line('M40 65L55 80L82 52',ivory,6);coin(84,98);
+  }else if(id==='wire'){
+    path('M24 37H85V56H98V102L89 109H32L24 102Z',ivory,ink,4);
+    line('M85 55V99Q91 107 98 99M33 50H74M34 93H74',dim,4);
+    box(33,60,20,24,color);for(const y of [62,71,80])box(58,y,16,3,ink);
+    path('M68 22L51 46H63L57 62L81 36H67Z',warm,dim,2);
+  }else if(id==='coupon'){
     path('M24 45L36 37H92L100 43V100L92 108H24Z','#505a79',ink,4);
     box(25,45,64,63,color);box(30,50,55,53,ink);
     for(const y of [54,87])box(22,y,9,12,ivory);

@@ -112,8 +112,8 @@ test('Les pronostics gratuits récompensent les séries et ne changent pas le ca
     assert.equal(p.guess,undefined);
   }
   assert.throws(()=>apply(p,g.market,{kind:'guess',direction:'none'}));
-  apply(p,g.market,{kind:'guess',direction:'down'});
-  closeDay(g,false,20,()=>.75);
+  apply(p,g.market,{kind:'guess',direction:'up'});
+  closeDay(g,false,20);
   assert.equal(p.history.at(-1).streak,0);
   assert.equal(xp(p),135);
 });

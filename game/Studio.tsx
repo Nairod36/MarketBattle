@@ -1,3 +1,5 @@
+import {ClosingNews,planName} from './ExchangeUI';
+import {useGuide} from './guide';
 import {useLocale} from './Language';
 import {useEffect,useState,type CSSProperties} from 'react';
 import {Monitor,QuoteStrip} from './Monitor';
@@ -138,7 +140,7 @@ export function Receipt({b}:Props){
   </div>
 }
 export function Recap({p,market:m,compact=false}:{p:Player;market:Market;compact?:boolean}){
-  const {t,money,percent,cards}=useLocale();
+  const {t,money,percent,cards,L}=useGuide();
   const r=p.history?.at(-1);
   if(!r)return null;
   const delta=r.difference;
@@ -152,6 +154,9 @@ export function Recap({p,market:m,compact=false}:{p:Player;market:Market;compact
     </div>}
     <div className="score-line"><b>{companies[r.asset].ticker} <span className={r.change>=0?'up':'down'}>{percent(r.change,1)}</span></b>
       <span>{r.guess?r.streak?t('Série ×{n}',{n:r.streak})+' · +'+r.bonus+' XP':t('Prono manqué'):t('Sans prono')}</span></div>
+    {r.execution&&<div className="score-line"><span>{planName(L,r.execution.kind)} · {companies[r.execution.asset].ticker}</span><b>{r.execution.filled?money(r.execution.price)+' × '+r.execution.qty:L('Expiré','Expired')}</b></div>}
+    {!!r.fees&&<div className="score-line"><span>{L('Frais déduits','Fees paid')}</span><b>−{money(r.fees)}</b></div>}
+    {!compact&&<ClosingNews m={m}/>}
     {r.card && <div className="card-result"><CardIcon card={r.card} size={34}/><span><b>{cards[r.card].name}</b>
       <small>{r.cardGain?t('Bonus inclus dans le capital'):r.card==='boost'?(!r.streak?t('Pronostic manqué ou absent'):t('Aucun gain à doubler')):r.card==='guard'?t('Aucune perte à couvrir'):t('Trio incomplet ou moins de deux hausses')}</small></span><b className="up">+{money(r.cardGain??0)}</b></div>}
     {!compact && <div className="moves">

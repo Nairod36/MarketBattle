@@ -1,3 +1,5 @@
+import {Rules,difficultyName} from './ExchangeUI';
+import type {Difficulty} from './market';
 import {useLocale} from './Language';
 import {bonusHand} from './career';
 import {useGuide} from './guide';
@@ -13,7 +15,7 @@ import type {BattleState as B} from './useBattle';
 
 type Props={b:B};
 export function Race({b}:{b:B}){
-  const {t,rivals,money,signed}=useLocale();
+  const {t,rivals,money,signed,L}=useGuide();
   const total=value(b.me,b.market),r=b.rival && rivals[b.rival.id];
   const solo=b.mode==='solo';
   const other=solo && !r?b.targetCash:b.other;
@@ -36,33 +38,36 @@ export function Race({b}:{b:B}){
     <div className="tug"><i style={{width:Math.min(96,Math.max(4,50+gap*200/b.openingCash))+'%'}}/></div>
     <div className="match-info">
       <button onClick={()=>b.show('orders')}><Wallet size={15}/>{t('Dispo')} <b>{money(b.me.cash)}</b></button>
-      <button onClick={()=>b.show(solo?'league':'duel')}><Crown size={15}/>{solo?(r?t('Ligue {n}',{n:b.rival!.id+1})+' · ':'')+t('{amount} min.',{amount:money(b.targetCash,0)}):t('Pot de 200 $')}<ChevronRight size={14}/></button>
+      <button onClick={()=>b.show(solo?'league':'duel')}><Crown size={15}/>{difficultyName(L,b.market.difficulty)} · {solo?t('{amount} min.',{amount:money(b.targetCash,0)}):money(20000,0)}<ChevronRight size={14}/></button>
     </div>
   </div>;
 }
 
 export function League({b}:{b:B}){
   const {t,rivals,money}=useLocale();
+  const current=b.market.difficulty??'beginner';
+  const [difficulty,change]=useState<Difficulty>(current);
   const [pick,choose]=useState<number|null>(null);
   const active=b.rival?.id;
   const played=b.me.trades.length || b.me.guess || b.me.card || b.day>1;
   return <>
+    <Rules value={difficulty} onChange={d=>{change(d);if(pick===null)choose(active??0)}}/>
     <p>{t('Termine les cinq jours avec')} <b>{t('{amount} ou plus',{amount:money(soloTarget(b.soloCapital),0)})}</b> {t('et dépasse ton rival pour débloquer le suivant.')}</p>
     <div className="ladder">
       {rivals.map((r,id)=>{
-        const won=b.medals.includes(id),locked=!unlocked(id,b.medals),current=id===active;
-        return <button key={r.name} style={{'--accent':r.color} as CSSProperties} disabled={locked} aria-pressed={pick===id || (pick===null && current)}
+        const won=b.medals.includes(id),locked=!unlocked(id,b.medals),isActive=id===active;
+        return <button key={r.name} style={{'--accent':r.color} as CSSProperties} disabled={locked} aria-pressed={pick===id || (pick===null && isActive)}
           onClick={()=>choose(id)}>
           <Face id={id} size={54}/>
           <span><small>{id+1} · {r.arena}</small><b>{r.name} <em>{r.style}</em></b>
             <small>{locked?t('Bats {name} pour débloquer',{name:rivals[id-1].name}):r.bio}</small></span>
-          {locked?<Lock/>:won?<Trophy/>:current?<Flag/>:<ChevronRight/>}
+          {locked?<Lock/>:won?<Trophy/>:isActive?<Flag/>:<ChevronRight/>}
         </button>;
       })}
     </div>
-    {pick!==null && (pick!==active || b.finished) ? <>
-      {!!played && !b.finished && <p className="warn">{t('Ce défi remplacera ta partie solo en cours.')}</p>}
-      <button className="primary" onClick={()=>b.reset('solo',pick)}>{t('Défier {name}',{name:rivals[pick].name})} · {money(b.soloCapital,0)}</button>
+    {pick!==null && (pick!==active || b.finished || difficulty!==current) ? <>
+      {!!played && !b.finished && <p className="warn">{t('Ce défi remplacera ta partie rapide en cours.')}</p>}
+      <button className="primary" onClick={()=>b.reset('solo',pick,difficulty)}>{t('Défier {name}',{name:rivals[pick].name})} · {money(b.soloCapital,0)}</button>
     </>:<button className="primary" onClick={()=>b.show(null)}>{b.finished?t('Voir le résultat'):t('Retour au marché')}</button>}
     {b.active&&<button className="text" onClick={b.teach}>{t('Comment jouer ?')}</button>}
   </>;

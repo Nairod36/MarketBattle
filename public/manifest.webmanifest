@@ -1,6 +1,6 @@
 {
   "name": "MarketBattle", "short_name": "MarketBattle", "lang": "fr",
-  "description": "Jeu de bourse en solo et en duel.",
+  "description": "Bourse fictive en carrière, partie rapide et duel.",
   "display": "standalone", "start_url": "/", "scope": "/",
   "theme_color": "#0b0b16", "background_color": "#0b0b16",
   "icons": [

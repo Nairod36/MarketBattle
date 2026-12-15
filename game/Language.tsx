@@ -19,7 +19,7 @@ export function LanguageProvider({children}:{children:ReactNode}){
   useEffect(()=>{
     document.documentElement.lang=lang;
     document.querySelector('meta[name="description"]')?.setAttribute('content',
-      copy.t('Pars de 100 $ fictifs, joue cinq jours de bourse en solo ou défie un ami.'));
+      copy.t('Pars de 100 $ fictifs, joue cinq séances en partie rapide ou défie un ami.'));
   },[lang,copy]);
   return <Context.Provider value={{copy,select}}>{children}</Context.Provider>;
 }

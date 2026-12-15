@@ -3,7 +3,7 @@ import {Check,Lock,Maximize2,Minimize2,Star,Wallet} from 'lucide-react';
 import type {BattleState as B} from './useBattle';
 import {value} from './engine';
 import {rivals} from './circuit';
-import {canUse,reserve,shop,type Item,type Theme} from './career';
+import {canUse,reserve,shop,type Item,type Supply,type Theme} from './career';
 import {circuitWear,previewLook,type SceneLook,type SoloWear} from './outfit';
 import {DeskLife,pose,catPose} from './ambience';
 import {drawDesk,W,H} from './paintDesk';
@@ -16,7 +16,7 @@ import {useGuide} from './guide';
 
 type Props={b:B};
 type Slot=typeof shop[Item]['slot'];
-const sections:Slot[][]=[['wear','cat'],['prop'],['card'],['boost']];
+const sections:Slot[][]=[['wear','cat'],['prop'],['card'],['boost'],['supply']];
 let drawing:HTMLImageElement|undefined;
 function sprite(){
   if(!drawing){
@@ -151,7 +151,7 @@ export function Wardrobe({b}:Props){
         <strong>{name(i)}</strong>
         <small>{!owned(i)?<Lock size={14}/>:wear===b.look.wear?<Check size={16}/>:L('Acquis','Owned')}</small>
       </button>)}</div>
-    <small>{L('Chaque trophée solo débloque une tenue du circuit.','Each solo trophy unlocks a circuit outfit.')}</small>
+    <small>{L('Chaque trophée en partie rapide débloque une tenue du circuit.','Each quick play trophy unlocks a circuit outfit.')}</small>
     <button className="primary" disabled={equipped||!owned(index)} onClick={()=>b.dressSolo(id)}>
       {!owned(index)?L('Bats ','Beat ')+name(index):equipped?L('Équipé','Equipped'):L('Équiper','Equip')}
     </button>
@@ -160,18 +160,20 @@ export function Wardrobe({b}:Props){
 
 export function Store({b}:Props){
   const {L,money,names,details,campaign}=useGuide(b.career.theme),c=b.career;
-  const labels=[L('Style','Style'),L('Bureau','Desk'),L('Cartes','Cards'),L('Bonus','Boosts')];
+  const labels=[L('Style','Style'),L('Bureau','Desk'),L('Cartes','Cards'),L('Bonus','Boosts'),L('Stock','Supplies')];
   const [tab,set]=useState(0),[id,pick]=useState<Item>('ember');
   const [bought,confirm]=useState<Item>();
   const s=shop[id],owned=c.owned.includes(id),selected=Object.values(b.look).includes(id);
+  const units=(key:Item)=>c.stock?.[key as Supply]??0;
+  const consumable=s.slot==='supply';
   const price=(key:Item)=>[shop[key].cash?money(shop[key].cash,0):'',shop[key].points?shop[key].points+' pts':''].filter(Boolean).join(' + ');
   const available=canUse(c,id);
-  const label=selected?L('Équipé','Equipped'):owned?(available?L('Équiper','Equip'):L('Acquis','Owned')):
+  const label=consumable&&units(id)>=9?L('Stock plein','Stock full'):selected?L('Équipé','Equipped'):owned?(available?L('Équiper','Equip'):L('Acquis','Owned')):
     b.level<s.level?L('Rang ','Rank ')+s.level:c.trip?L('Entre deux contrats','Between contracts'):
     c.points<s.points?L('Points insuffisants','Not enough points'):c.bank-s.cash<reserve?L('Réserve minimale de 20 $','Keep a $20 reserve'):
     L('Acheter · ','Buy · ')+price(id);
   const choose=(key:Item)=>{pick(key);confirm(undefined)};
-  const print=s.slot==='card'||s.slot==='boost';
+  const print=s.slot==='card'||s.slot==='boost'||consumable;
   const note=details[id]??(s.slot==='wear'?L('Sweat et fauteuil assortis.','Matching hoodie and chair.'):
     s.slot==='cat'?L('Pelage et collier de ton chat.','Your cat’s coat and collar.'):
     id==='bare'?L('Retire la décoration du bureau.','Remove the desk ornament.'):
@@ -184,22 +186,22 @@ export function Store({b}:Props){
       <span><Wallet size={15}/>{money(c.trip?value(c.trip.players[0],c.trip.market):c.bank)}</span><span><Star size={15}/>{c.points}</span>
     </div>
     <nav className="store-tabs">{labels.map((label,i)=><button key={i} data-step={i===1?'props':undefined} aria-pressed={tab===i} onClick={()=>{
-      set(i);choose((['ember','coffee','coupon','grant'] as const)[i]);
+      set(i);choose((['ember','coffee','coupon','grant','ticket'] as const)[i]);
     }}>{label}</button>)}</nav>
     {print?<div className="card-stage">
       <Print id={id}/>
-      <div><strong>{names[id]}</strong><small>{s.slot==='card'?L('Une fois par contrat','Once per contract'):L('Bonus permanent','Permanent boost')}</small></div>
+      <div><strong>{names[id]}</strong><small>{consumable?L('Consommable · Stock ','Single use · In stock ')+units(id)+' / 9':s.slot==='card'?L('Une fois par contrat','Once per contract'):L('Bonus permanent','Permanent boost')}</small></div>
     </div>:<Fitting b={b} slot={s.slot} look={previewLook(b.look,id)} name={names[id]}/>}
     <div className="shelves" data-step="preview">{(Object.keys(shop) as Item[]).filter(key=>sections[tab].includes(shop[key].slot)).map(key=>
       <button key={key} data-item={key} aria-pressed={key===id} onClick={()=>choose(key)}>
         {print?<Print id={key}/>:<Sample b={b} look={previewLook(b.look,key)} slot={shop[key].slot}/>}
-        <strong>{names[key]}</strong>
+        <strong>{names[key]}{consumable?' ×'+units(key):''}</strong>
         <small>{Object.values(b.look).includes(key)?<><Check size={13}/>{L('Équipé','Equipped')}</>:c.owned.includes(key)?L('Acquis','Owned'):
           shop[key].level>b.level?<><Lock size={12}/>{L('Rang ','Rank ')}{shop[key].level}</>:price(key)}</small>
       </button>)}</div>
     <div className="item-detail" role="status">
       <strong>{names[id]}{!owned&&' · '+price(id)} {bought===id&&<span className="up">✓ {L('Enregistré','Saved')}</span>}</strong>
-      <small>{note}</small>
+      <small>{note}</small>{consumable&&<small>{L('Pendant le contrat, ouvre Cartes pour en utiliser un par jour.','Open Cards during a contract to use one per day.')}</small>}
     </div>
     <button className="primary" disabled={selected||!available} onClick={()=>{b.purchase(id);confirm(id)}}>{label}</button>
     <small className="shop-scope">{L('Achats et équipement réservés à cette campagne.','Purchases and gear stay in this campaign.')}</small>

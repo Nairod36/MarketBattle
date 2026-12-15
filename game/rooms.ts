@@ -1,3 +1,4 @@
+import type {Difficulty} from './market.ts';
 import {start,closeDay,apply,DAYS, type Market,type Player,type Game,type Action} from './engine.ts';
 
 export type Session = {code:string; token:string};
@@ -13,7 +14,7 @@ export type Store = {
   prune:(now:number)=>Promise<void>;
 };
 export type Message =
-  {op:'create'} | {op:'join';code:string} | ({op:'read'} & Session) |
+  {op:'create';difficulty?:Difficulty} | {op:'join';code:string} | ({op:'read'} & Session) |
   ({op:'move';day:number;index:number;action:Action} & Session);
 export class GameError extends Error {}
 function publicState(code:string,seat:number,r:Room,version:number,now:number):Snapshot {
@@ -33,9 +34,10 @@ export async function dispatch(db:Store,msg:Message,now=Date.now) {
   if(!msg || typeof msg!=='object') throw new GameError('Requête invalide.');
   const time=now();
   if(msg.op==='create') {
+    if(msg.difficulty!==undefined&&msg.difficulty!=='beginner'&&msg.difficulty!=='advanced')throw new GameError('Requête invalide.');
     await db.prune(time);
     const token=crypto.randomUUID();
-    const r:Room={...start(true),keys:[token]};
+    const r:Room={...start(true,false,time,msg.difficulty,Math.floor(time/1800000)%70),keys:[token]};
     for(let i=0;i<5;i++) {
       const code=roomCode();
       if(await db.write(code,0,JSON.stringify(r),time+TTL))
@@ -58,7 +60,7 @@ export async function dispatch(db:Store,msg:Message,now=Date.now) {
       if(r.keys.length!==1) throw new GameError('Ce salon est déjà complet.');
       token=crypto.randomUUID();
       r.keys.push(token);
-      r.market=start(true,true,t).market;
+      r.market=start(true,true,t,r.market.difficulty,r.market.cycle).market;
       dirty=true;seat=1;
     } else {
       seat=r.keys.indexOf(msg.token);

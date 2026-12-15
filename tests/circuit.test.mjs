@@ -1,18 +1,18 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {apply,available,bias,closeDay,count,DAYS,deck,events,last,ORDERS,start,START,value} from '../game/engine.ts';
+import {apply,available,closeDay,count,DAYS,deck,events,last,ORDERS,start,START,value} from '../game/engine.ts';
 import {closeSolo,rivals,soloGame,soloTarget,unlocked,victory} from '../game/circuit.ts';
 import {dispatch} from '../game/rooms.ts';
 import {createStore} from '../local/db.mjs';
 
 const card=id=>({kind:'card',card:id});
 const buy=(asset,qty=1)=>({kind:'trade',order:{asset,qty,side:'buy'}});
-function play(cardId,roll,orders,guess){
-  const g=start(),p=g.players[0],m=g.market;
+function play(cardId,cycle,orders,guess){
+  const g=start(false,false,0,'beginner',cycle),p=g.players[0],m=g.market;
   if(guess)apply(p,m,{kind:'guess',direction:guess});
   for(const order of orders)apply(p,m,order);
   apply(p,m,card(cardId));
-  closeDay(g,false,100,()=>roll);
+  closeDay(g,false,100);
   const r=p.history[0];
   assert.equal(r.card,cardId);
   assert.equal(p.card,undefined);
@@ -21,21 +21,21 @@ function play(cardId,roll,orders,guess){
   return r;
 }
 test('Bouclier ne couvre que la perte nette, au maximum 5 $',()=>{
-  assert.equal(play('guard',0,[buy(2,7)]).cardGain,500);
-  assert.equal(play('guard',0,[buy(0)]).difference,0);
-  assert.equal(play('guard',.9,[buy(0)]).cardGain,0);
+  assert.equal(play('guard',1,[buy(2,7)]).cardGain,500);
+  assert.equal(play('guard',2,[buy(0)]).difference,0);
+  assert.equal(play('guard',0,[buy(0)]).cardGain,0);
 });
 test('Turbo exige à la fois un gain et un pronostic juste',()=>{
-  assert.equal(play('boost',.9,[buy(0,4)],'up').cardGain,500);
-  assert.equal(play('boost',.5,[buy(0,1)],'up').cardGain,221);
-  assert.equal(play('boost',.9,[buy(0,4)],'down').cardGain,0);
+  assert.equal(play('boost',0,[buy(0,4)],'up').cardGain,500);
+  assert.equal(play('boost',0,[buy(0,1)],'up').cardGain,322);
+  assert.equal(play('boost',0,[buy(0,4)],'down').cardGain,0);
   assert.equal(play('boost',0,[buy(2,3)],'down').cardGain,0);
-  assert.equal(play('boost',.9,[buy(0)]).cardGain,0);
+  assert.equal(play('boost',0,[buy(0)]).cardGain,0);
 });
 test('Trio exige trois titres en portefeuille et deux hausses',()=>{
-  assert.equal(play('trio',.9,[buy(0),buy(2),buy(4)]).cardGain,400);
-  assert.equal(play('trio',.5,[buy(0),buy(2),buy(4)]).cardGain,0);
-  assert.equal(play('trio',.9,[buy(0,2),buy(4)]).cardGain,0);
+  assert.equal(play('trio',0,[buy(0),buy(2),buy(4)]).cardGain,400);
+  assert.equal(play('trio',1,[buy(0),buy(2),buy(4)]).cardGain,0);
+  assert.equal(play('trio',0,[buy(0,2),buy(4)]).cardGain,0);
 });
 test('Les cartes sont validées, limitées et sauvegardées sans consommer d’ordre',()=>{
   const g=start(),p=g.players[0],m=g.market;
@@ -51,31 +51,33 @@ test('Les cartes sont validées, limitées et sauvegardées sans consommer d’o
   assert.throws(()=>apply(p,m,card('trio')),/terminée/);
 });
 test('Les deux signaux touchent des entreprises différentes, sur le même marché',()=>{
-  for(const roll of [0,.33,.75,.9999]){
-    const g=start(true),m=g.market;
+  for(const cycle of [0,1,2,17,52]){
+    const g=start(true,false,0,'beginner',cycle),m=g.market;
     for(let d=1;d<=DAYS;d++){
-      if(d>1){
-        const e=events[m.event];
-        assert.notEqual(e.asset,m.news.asset);
-        assert.equal(bias(m,e.asset),e.up ? .07 : -.07);
+      const e=events[m.event],before=m.charts.map(last);
+      assert.notEqual(e.asset,m.news.asset);
+      const copy=structuredClone(g);
+      closeDay(g,false,100);closeDay(copy,false,1200);
+      assert.deepEqual(copy.market.charts,m.charts);
+      const print=m.tape.at(-1);
+      assert.equal(print.quotes[e.asset].headline,e.up?620:-620);
+      for(const [i,q] of print.quotes.entries()){
+        const bp=Math.min(1500,Math.max(-1500,q.headline+q.sector+q.trend+q.valuation+q.follow+(q.earnings?.impact??0)));
+        assert.equal(last(m.charts[i]),Math.round(before[i]*(10000+bp)/10000));
       }
-      const before=m.charts.map(last);
-      const expected=before.map((v,i)=>Math.round(v*(1+bias(m,i)+(roll*2-1)*(d===DAYS ? .18 : .12))));
-      closeDay(g,false,100,()=>roll);
-      assert.deepEqual(m.charts.map(last),expected);
     }
   }
 });
 test('Trois rivaux respectent le même budget, les mêmes cours et la limite d’ordres',()=>{
-  for(const id of rivals.keys())for(const roll of [0,.21,.53,.8,.999]){
-    const g=soloGame(id,true),bot=g.rival.player;
-    const reference=start();
+  for(const id of rivals.keys())for(const cycle of [0,1,3,7,11]){
+    const g=soloGame(id,cycle),bot=g.rival.player;
+    const reference=start(false,false,0,'beginner',cycle);
     for(let d=1;d<=DAYS;d++){
       const p=g.players[0];
       if(d<=3)apply(p,g.market,card(deck[d-1]));
       apply(p,g.market,{kind:'end'});
-      closeSolo(g,()=>roll);
-      closeDay(reference,false,0,()=>roll);
+      closeSolo(g);
+      closeDay(reference,false,0);
       assert.deepEqual(g.market.charts,reference.market.charts);
       assert.equal(bot.values.length,d+1);
       assert.ok(count(bot,d)<=ORDERS && bot.cash>=0 && bot.holdings.every(n=>n>=0));
@@ -124,7 +126,7 @@ test('Cartes secrètes en duel, y compris à la clôture par expiration',async t
 test('Mise personnalisée en Solo · même capital pour le rival, objectif +10 %, aucun effet sur les duels',()=>{
   const capital=1_000_000;
   for(const id of rivals.keys()){
-    const match=soloGame(id,true,Math.random,capital),p=match.players[0],r=match.rival.player;
+    const match=soloGame(id,0,'beginner',capital),p=match.players[0],r=match.rival.player;
     assert.deepEqual([p.cash,r.cash,p.values[0],r.values[0]],Array(4).fill(capital));
     assert.equal(soloTarget(capital),1_100_000);
     for(let d=1;d<=DAYS;d++){

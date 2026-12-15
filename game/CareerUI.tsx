@@ -1,9 +1,10 @@
+import {WireTip} from './ExchangeUI';
 import {Print,Store} from './Shop';
 import {useState} from 'react';
 import {Flower2,ArrowRight,ArrowUpDown,Building2,Check,ChevronRight,Coins,Crown,Flame,
   Hourglass,KeyRound,Layers,Lock,Maximize,Medal,NotebookPen,Orbit,
   ShoppingBag,Sparkles,TrendingUp,Wallet,Star,Shield,Target,Landmark,ChartNoAxesCombined} from 'lucide-react';
-import {areas,themes,extras,odds,bonusHand,contracts,floors,milestones,objective,condition,reserve,rent,shop,towerPrice,triggerPrice,
+import {areas,themes,extras,strength,supplies,bonusHand,contracts,floors,milestones,objective,condition,reserve,rent,shop,towerPrice,triggerPrice,
   type Extra,type Contract,type Power,type Effect} from './career';
 import {CardIcon} from './Sprites';
 import {companies,value,deck,available,type Card} from './engine';
@@ -134,9 +135,10 @@ export function PowerDraft({b}:Props){
 }
 export function EffectLine({effect}:{effect?:Effect}){
   const {money,names,L}=useGuide();
-  if(!effect||!effect.extra&&!effect.perks&&!effect.auto&&!effect.special&&!effect.skill)return null;
+  if(!effect||!effect.supply&&!effect.extra&&!effect.perks&&!effect.auto&&!effect.special&&!effect.skill)return null;
   return <div className="bonus-log">
     {(!!effect.special||effect.skill)&&<span>{L('Campagne','Campaign')} <b>+{money(effect.special)}</b></span>}
+    {effect.supply&&<span>{names[effect.supply]} <b>{effect.supply==='policy'?'+'+money(effect.refund??0):L('Utilisé','Used')}</b></span>}
     {effect.extra&&<span>{names[effect.extra]} <b>+{money(effect.cardGain)}</b></span>}
     {!!effect.perks&&<span>{L('Talents et bonus','Talents and boosts')} <b>+{money(effect.perks)}</b></span>}
     {effect.auto&&<span>AUTO · {effect.auto.qty} {companies[effect.auto.asset].ticker} <b>{effect.filled?L('Exécuté','Filled'):L('Expiré','Expired')}</b></span>}
@@ -243,7 +245,7 @@ export function CareerTrade({b,buy,qty}:{b:B;buy:boolean;qty:number}){
   const price=triggerPrice(m,order);
   const allowed=buy?p.cash>=qty*price:p.holdings[id]>=qty;
   return <>
-    {b.level>=3&&<div className="line"><span><TrendingUp size={18}/>{L('Probabilité de hausse','Chance of a rise')}</span><b>{odds(m,id)} %</b></div>}
+    {b.level>=3&&<div className="line"><span><TrendingUp size={18}/>{L('Pression à l’ouverture','Opening pressure')}</span><b>{strength(m,id)>0?'+':''}{strength(m,id)} %</b></div>}
     {b.level>=2&&m.day<5&&<details className="conditional" open={r.auto?.asset===id}>
       <summary>{L('Ordre automatique','Conditional order')} {r.auto?'· '+companies[r.auto.asset].ticker:''}</summary>
       <p>{L('Un ordre en plus à la clôture, si le seuil est franchi et le solde ou les titres suffisent. Expire ce soir.','One extra order at the close if the threshold is met and cash or shares are available. Expires today.')}</p>
@@ -263,6 +265,21 @@ export function CareerHand({b}:Props){
   const free=(id:Card|Extra)=>isExtra(id)?availableExtras.includes(id):available(p,id);
   const label=(id:Card|Extra)=>isExtra(id)?names[id]:cards[id].name;
   return <>
+    {(r.supply||supplies.some(id=>b.career.stock?.[id]))&&<>
+      <h3>{L('Consommables','Supplies')}</h3>
+      <small>{L('Un par jour, en plus de ta carte. L’utilisation est immédiate.','One per day alongside your card. Takes effect immediately.')}</small>
+      <div className="select-list">{supplies.map(id=>{
+        const n=b.career.stock?.[id]??0;
+        if(!n&&r.supply!==id)return null;
+        return <button key={id} disabled={!!r.supply||!n||id==='wire'&&b.day===5}
+          onClick={()=>b.consume(id)} data-use={id}>
+          <Print id={id}/><span><b>{names[id]} ×{n}</b><small>{details[id]}</small></span>
+          {r.supply===id?<Check/>:L('Utiliser','Use')}
+        </button>;
+      })}</div>
+      <WireTip b={b}/>
+      <h3>{t('Cartes tactiques')}</h3>
+    </>}
     <small>{L('Une carte par jour, chacune une fois par contrat.','One card per day, each once per contract.')}</small>
     <div className="select-list">{all.map(id=>
       <button key={id} aria-pressed={id===(active??chosen)} disabled={active?active!==id:!free(id)} onClick={()=>pick(id)}>

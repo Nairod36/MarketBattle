@@ -1,3 +1,5 @@
+import {Company,Rules,Strategy,WireTip,difficultyName,planName} from './ExchangeUI';
+import type {Difficulty} from './market';
 import {useLocale,LanguageOptions,LanguageSwitch} from './Language';
 import {useState,useEffect,useRef,type ReactNode} from 'react';
 import {AlarmClock,Check,ChevronRight,CircleHelp,Minus,Plus,RotateCcw,Share2,Smartphone,Swords,Trophy,Volume2,VolumeX,X,Zap,Wifi,Vibrate,Clapperboard} from 'lucide-react';
@@ -12,7 +14,7 @@ import {Studio,Recap,Bits,Counter} from './Studio';
 import {Pixel,Badge,Graph} from './Art';
 import {timer} from './format';
 import type {BattleState as B} from './useBattle';
-import {START,DAYS,companies,change,last,urgency,value,xp,count,payout,bias,volatility} from './engine';
+import {START,DAYS,companies,change,last,urgency,value,xp,count,payout,fee,buyingPower} from './engine';
 
 function Sheet({children,title,close,wide}:{children:ReactNode;title:string;close?():void;wide?:boolean}){
   const {t}=useLocale();
@@ -45,24 +47,24 @@ function Sheet({children,title,close,wide}:{children:ReactNode;title:string;clos
 }
 
 function Trade({b}:{b:B}){
-  const {t,money,percent,briefs,companies,events}=useLocale();
+  const {t,money,percent,briefs,companies,events,L}=useGuide();
   const {id,me,market:m,day}=b;
   const [buy,side]=useState(!(b.tab && me.holdings[id]));
   const [qty,quantity]=useState(1);
   const c=companies[id],series=m.charts[id],price=last(series),delta=change(series),held=me.holdings[id];
-  const limit=buy?Math.floor(me.cash/price):held,subtotal=price*qty;
+  const limit=buy?buyingPower(m,me.cash,price):Math.min(held,10000),subtotal=price*qty,fees=fee(m,subtotal);
   const message=me.ready?t('Tour déjà validé'):count(me,day)>=b.orders?t('Plus d’ordres aujourd’hui'):!limit?buy?t('Solde insuffisant'):t('Aucune action à vendre'):'';
   const label=buy?t('Acheter'):t('Vendre');
   const event=m.event===undefined?undefined:events[m.event];
-  const signal=bias(m,id);
+  const signal=m.news.asset===id?(m.news.up?1:-1):event?.asset===id?(event.up?1:-1):0;
   const exposure=held+(limit?(buy?qty:-qty):0);
-  const outcome=(shock:number)=>exposure*(Math.round(price*(1+signal+shock))-price);
-  const low=outcome(-volatility(m)),high=outcome(volatility(m));
+  const risk=Math.round(exposure*price*.05),low=-risk,high=risk;
   return <>
     <div className="trade-title"><Badge id={id}/><div><h3>{c.name}</h3><small>{c.ticker} · {c.sector}</small></div><div><h3>{money(price)}</h3><b className={delta>=0?'up':'down'}>{percent(delta,1)}</b></div></div>
     <div className="plot"><Graph series={series} big/></div>
     {!!signal && <div className="insight"><b className={signal>0?'up':'down'}>{signal>0?'↗':'↘'} {m.news.asset===id?'Mia':t('Écho')}</b>
       {m.news.asset===id?briefs[id][m.news.up?0:1]:event?.headline}</div>}
+    <button className="wire-link" onClick={()=>b.dossier(id)}>News · {L('Suivre','Follow')} {c.name}<ChevronRight size={16}/></button>
     <div className="line"><span>{t('Liquidités')} <b>{money(me.cash)}</b></span><span>{t('En main')} <b>{held}</b></span></div>
     <div className="choose" data-step="side">
       <button aria-pressed={buy} onClick={()=>{side(true);quantity(1)}}>{t('Acheter')}</button>
@@ -76,30 +78,37 @@ function Trade({b}:{b:B}){
     </div></div>
     {limit>1 && <input className="size-range" aria-label={t('Quantité d’actions')} type="range" min="1" max={limit} step="1" value={qty}
       onChange={e=>{quantity(+e.target.value);b.haptic(6)}}/>}
-    {exposure>0 && <div className="risk-preview"><small>{t('Variation possible sur tes {qty} {ticker} à la clôture, hors carte',{qty:exposure,ticker:c.ticker})}</small>
-      <div><b className="down">{money(low)}</b><span><i style={{width:100*(-low)/(high-low||1)+'%'}}/></span><b className="up">+{money(high)}</b></div>
+    {exposure>0 && <div className="risk-preview"><small>{t('Simulation à ±5 % sur {qty} {ticker}, hors frais et cartes',{qty:exposure,ticker:c.ticker})}</small>
+      <div><b className="down">{money(low)}</b><span><i style={{width:50+'%'}}/></span><b className="up">+{money(high)}</b></div>
     </div>}
+    <Strategy b={b}/>
     {b.trip&&<CareerTrade b={b} buy={buy} qty={qty}/>}
-    <div className="line">{t('Solde après l’ordre')} <b>{money(me.cash+(limit?(buy?-subtotal:subtotal):0))}</b></div>
+    {!!fees&&!!limit&&<div className="line">{L('Frais de courtage','Commission')} · {L('0,5 %','0.5%')}<b>{money(fees)}</b></div>}
+    <div className="line">{t('Solde après l’ordre')} <b>{money(me.cash+(limit?(buy?-subtotal:subtotal)-fees:0))}</b></div>
     <button data-step="place" className={buy?'primary':'primary red'} disabled={b.busy || !!message || qty>limit || (b.online && !b.seconds)}
       onClick={()=>b.act({kind:'trade',order:{asset:id,qty,side:buy?'buy':'sell'}})}>
-      {message || label+' · '+money(subtotal)}
+      {message || label+' · '+money(subtotal+(buy?fees:-fees))}
     </button>
   </>
 }
 function Duel({b}:{b:B}){
   const {t,message}=useLocale();
+  const {L}=useGuide();
+  const [difficulty,choose]=useState<Difficulty>(b.local||b.online?b.market.difficulty??'beginner':'beginner');
   const [code,enter]=useState('');
   const hasLocal=b.save.local && b.save.local.market.day<=DAYS;
   const standalone=typeof location!=='undefined' && location.protocol==='file:';
   const hasOnline=b.link && b.link.view.market.day<=DAYS;
   return <>
     <div className="callout"><Swords/><div><b>{t('100 $ chacun · 5 jours')}</b><p>{t('Le plus gros portefeuille rafle les 200 $ fictifs. À égalité, chacun garde 100 $.')}</p></div></div>
+    {(!hasLocal||!hasOnline&&!standalone)&&<Rules value={difficulty} onChange={choose}/>}
+    {hasOnline&&<small>{L('Salon','Room')} · {difficultyName(L,b.link?.view.market.difficulty)}</small>}
     {standalone?<p>{t('Pour jouer à distance, lance le serveur indiqué dans le guide. Sur cet appareil, passe le téléphone à chaque changement de tour.')}</p>:hasOnline ? <>
       <button className="secondary" onClick={()=>b.go('online')}><Wifi/>{b.online?t('Retour au salon'):t('Reprendre le duel')} · {b.link!.session.code}</button>
       {b.online && <button className="text warn" onClick={()=>b.show('leave')}>{t('Quitter le salon')}</button>}
     </>:<>
-      <button className="primary" disabled={b.busy} onClick={()=>b.connect()}><Wifi/>{t('Créer un salon')}</button>
+      <button className="primary" disabled={b.busy} onClick={()=>b.connect(undefined,difficulty)}><Wifi/>{t('Créer un salon')}</button>
+      <small>{L('Avec un code, la difficulté choisie par l’hôte s’applique.','When joining by code, the host sets the difficulty.')}</small>
       <form className="join" onSubmit={e=>{e.preventDefault();void b.connect(code)}}>
         <input placeholder={t('Code du salon')} autoComplete="off" aria-label={t('Code du salon')} value={code} maxLength={6} onChange={e=>enter(e.target.value.toUpperCase().replace(/[^A-Z2-9]/g,''))}/>
         <button disabled={code.length!==6||b.busy} className="secondary">{t('Rejoindre')}</button>
@@ -108,8 +117,8 @@ function Duel({b}:{b:B}){
     </>}
     {b.problem && <p role="alert" className="warn">{message(b.problem)}</p>}
     {!standalone && <div className="divider">{t('ou')}</div>}
-    <button className="secondary" onClick={()=>hasLocal?b.go('local'):b.reset('local')}><Smartphone/>{hasLocal?t('Reprendre sur cet écran'):t('À deux sur cet écran')}</button>
-    {b.mode!=='solo' && <button className="text" onClick={()=>b.go('solo')}>{t('Retour au solo')}</button>}
+    <button className="secondary" onClick={()=>hasLocal?b.go('local'):b.reset('local',0,difficulty)}><Smartphone/>{hasLocal?t('Reprendre sur cet écran')+' · '+difficultyName(L,b.save.local?.market.difficulty):t('À deux sur cet écran')}</button>
+    {b.mode!=='solo' && <button className="text" onClick={()=>b.go('solo')}>{t('Retour à la partie rapide')}</button>}
   </>
 }
 function Result({b}:{b:B}){
@@ -126,7 +135,7 @@ function Result({b}:{b:B}){
       <div className="big"><Counter from={b.openingCash} amount={total}/></div>
       <p>{b.local?t('Joueur {n}',{n:1}):t('Ton portefeuille')} · <b className={total>=b.openingCash?'up':'down'}>{percent((total-b.openingCash)*100/b.openingCash)}</b></p>
     </div>
-    {solo?<div className="line">{t('Objectif solo')}<b>{money(b.targetCash)}</b></div>:<>
+    {solo?<div className="line">{t('Objectif de partie')}<b>{money(b.targetCash)}</b></div>:<>
       <div className="line">{b.local?t('Joueur {n}',{n:2}):t('Adversaire')}<b>{money(b.other)}</b></div>
       <p className="callout">{draw?t('Pot partagé. Chacun récupère 100 $.'):b.local?t('Le joueur {n} remporte les 200 $ du pot.',{n:win?1:2}):win?t('Tu rafles les 200 $ fictifs du pot !'):t('Ton adversaire rafle les 200 $ du pot.')}</p>
       {!b.local && <div className="line">{t('Ta part du pot')}<b>{money(payout(total,b.other))}</b></div>}
@@ -134,15 +143,15 @@ function Result({b}:{b:B}){
     <RivalReport b={b} final/>
     <Recap p={b.me} market={b.market} compact/>
     <div className="line">{t('XP de la partie')}<b className="purple">+{b.local?b.game.players.reduce((n,p)=>n+xp(p),0):xp(b.me)} XP</b></div>
-    {solo && b.rival && <button className="text" onClick={()=>b.show('league')}>{t('Circuit solo')} · {b.medals.length} / 3 {t('trophées')}</button>}
+    {solo && b.rival && <button className="text" onClick={()=>b.show('league')}>{t('Partie rapide')} · {b.medals.length} / 3 {t('trophées')}</button>}
     <button className="primary" onClick={()=>next?b.reset('solo',rank!+1):b.online?b.show('duel'):b.reset(b.mode)}>
       {next?<><Trophy/>{t('Défier {name}',{name:next.name})}</>:<><RotateCcw/>{b.online?t('Nouveau duel'):t('Rejouer')}</>}
     </button>
-    <button className="text" onClick={()=>solo?b.show('duel'):b.go('solo')}>{solo?t('Défier un ami'):t('Retour au solo')}</button>
+    <button className="text" onClick={()=>solo?b.show('duel'):b.go('solo')}>{solo?t('Défier un ami'):t('Retour à la partie rapide')}</button>
   </Sheet>
 }
 function Lobby({b}:{b:B}){
-  const {t,message}=useLocale();
+  const {t,message,L}=useGuide();
   const code=b.link!.session.code;
   const [copied,copy]=useState(false);
   async function share(){
@@ -153,6 +162,7 @@ function Lobby({b}:{b:B}){
   }
   return <Sheet title={t('Salon de duel')}>
     <p>{t('Transmets ce code au deuxième joueur. La première séance de 90 secondes commencera dès son arrivée.')}</p>
+    <strong>{difficultyName(L,b.market.difficulty)}</strong>
     <div className="code">{code}</div>
     <button className="primary" onClick={share}>{copied?<Check/>:<Share2/>}{copied?t('Code copié'):t('Partager le code')}</button>
     <div className="line"><span className="pulse"/>{t('En attente de ton adversaire…')}</div>
@@ -169,11 +179,13 @@ function Orders({b}:{b:B}){
     <div className="line">{t('Valeur des actions')}<b>{money(value(b.me,b.market)-b.me.cash)}</b></div>
     <div className="line">{t('Liquidités')}<b>{money(b.me.cash)}</b></div>
     <div className="line">{t('Capital total')}<b className="up">{money(value(b.me,b.market))}</b></div>
+    {b.me.plan&&<button className="secondary" onClick={()=>b.inspect(b.me.plan!.asset)}>
+      {planName(L,b.me.plan.kind)} · {b.me.plan.qty} {companies[b.me.plan.asset].ticker}<ChevronRight/></button>}
     {b.lastReport && <button className="secondary" onClick={()=>b.show("recap")}>{t('Voir la dernière clôture')}</button>}
     <div className="callout"><Zap/><p>{b.trip?b.orders+L(' ordres manuels aujourd’hui.',' manual orders today.'):t('Chaque jour, tu peux passer trois ordres. Un ordre peut contenir plusieurs actions d’une même entreprise.')}</p></div>
     <h3>{t('Historique')}</h3>
     {!b.me.trades.length && <p>{t('Aucun ordre passé pour l’instant.')}</p>}
-    {b.me.trades.slice().reverse().map((o,i)=><div className="line" key={i}><small>{t('J')}{o.day}</small><span>{o.side==='buy'?t('Achat'):t('Vente')} · {o.qty} {companies[o.asset].ticker}</span><b>{money(o.price*o.qty)}</b></div>)}
+    {b.me.trades.slice().reverse().map((o,i)=><div className="line" key={i}><small>{t('J')}{o.day}</small><span>{o.side==='buy'?t('Achat'):t('Vente')} · {o.qty} {companies[o.asset].ticker}</span><b>{money(o.price*o.qty)}{o.fee?' − '+money(o.fee):''}</b></div>)}
   </>
 }
 function Profile({b}:{b:B}){
@@ -190,7 +202,7 @@ function Profile({b}:{b:B}){
     {!b.account.user&&<small>{t('Progression sur cet appareil. L’XP des parties en cours est créditée à la clôture.')}</small>}
   </>
 }
-function sheetTitles(t:ReturnType<typeof useLocale>['t']){return {league:t('Circuit solo'),cards:t('Cartes tactiques'),recap:t('Dernière clôture'),trade:t('Passer un ordre'),profile:t('Mon profil'),quests:t('Quêtes et urgences'),duel:t('Duel'),news:t('Flash info de Mia'),settings:t('Paramètres'),skip:t('Passer sans ordre ?'),reset:t('Recommencer ?'),scene:t('Salle de marché'),orders:t('Mon portefeuille'),leave:t('Quitter le salon ?')};}
+function sheetTitles(t:ReturnType<typeof useLocale>['t']){return {company:t('Suivi de l’entreprise'),league:t('Partie rapide'),cards:t('Cartes tactiques'),recap:t('Dernière clôture'),trade:t('Passer un ordre'),profile:t('Mon profil'),quests:t('Quêtes et urgences'),duel:t('Duel'),news:t('Flash info de Mia'),settings:t('Paramètres'),skip:t('Passer sans ordre ?'),reset:t('Recommencer ?'),scene:t('Salle de marché'),orders:t('Mon portefeuille'),leave:t('Quitter le salon ?')};}
 export function Panels({b}:{b:B}){
   const {t,briefs,goals,L,money}=useGuide();
   const {modal:key,show,day,market:m,me}=b;
@@ -201,7 +213,7 @@ export function Panels({b}:{b:B}){
       <Recap p={me} market={m}/>
       <EffectLine effect={b.trip?.effects.at(-1)}/>
       <div className="line">{t('XP de la séance')}<b className="purple">+{b.lastReport.earned} XP</b></div>
-      {day===DAYS && <div className="tactic-hint">{t('Finale · Les variations aléatoires passent de ±12 à ±18 points. C’est ta dernière chance de jouer une carte.')}</div>}
+      {day===DAYS && <div className="tactic-hint">{t('Dernière séance · Consulte les suites des annonces dans News avant de jouer ta dernière carte.')}</div>}
       {urgency(m)&&<small>{t('Une urgence de 30 secondes démarre à l’ouverture.')}</small>}
       {b.trip?.offers.length?<PowerDraft b={b}/>:<button className="primary" onClick={()=>b.nextSession()}>{t('Ouvrir le jour {day}',{day})}</button>}
     </Sheet>
@@ -209,7 +221,7 @@ export function Panels({b}:{b:B}){
       <div className="result"><Smartphone size={52} className="purple"/><h3>{t('Jour {day} sur 5',{day})}</h3></div>
       <p>{t('Passe l’appareil au joueur {n}. Les positions restent cachées pendant le changement de joueur.',{n:b.seat+1})}</p>
       <button className="primary" onClick={b.pass}>{t('Je suis le joueur {n}',{n:b.seat+1})}</button>
-      <button className="text" onClick={()=>b.go('solo')}>{t('Retour au solo')}</button>
+      <button className="text" onClick={()=>b.go('solo')}>{t('Retour à la partie rapide')}</button>
     </Sheet>
     if(b.finished)return <Result b={b}/>;
     if(b.waiting)return <Lobby b={b}/>;
@@ -217,7 +229,7 @@ export function Panels({b}:{b:B}){
   }
   const extraTitles={tower:L('Ascenseur','Elevator'),contracts:L('Choisis ton contrat','Choose a contract'),store:L('Boutique','Shop'),ledger:L('Bilan de carrière','Career history'),runInfo:L('Contrat en cours','Current contract'),settlement:L('Bilan du contrat','Contract results')};
   if(key==='account')return <Sheet title={L('Mon compte','My account')} close={b.account.status==='loading'?undefined:close}><Account b={b}/></Sheet>;
-  if(key==='wardrobe'&&b.mode==='solo')return <Sheet title={L('Vestiaire solo','Solo wardrobe')} close={close}><Wardrobe b={b}/></Sheet>;
+  if(key==='wardrobe'&&b.mode==='solo')return <Sheet title={L('Vestiaire rapide','Quick play wardrobe')} close={close}><Wardrobe b={b}/></Sheet>;
   if(b.inCareer&&Object.hasOwn(careerPanels,key)){
     const page=key as keyof typeof careerPanels,Body=careerPanels[page];
     return <Sheet key={key} title={extraTitles[page]} close={close}><Body b={b}/></Sheet>;
@@ -228,6 +240,7 @@ export function Panels({b}:{b:B}){
     {key==='recap' && <><RivalReport b={b}/><Recap p={me} market={m}/><EffectLine effect={b.trip?.effects.at(-1)}/></>}
     {key==='league' && <League b={b}/>}
     {key==='cards' && (b.trip?<CareerHand b={b}/>:<CardHand b={b}/>)}
+    {key==='company' && <Company b={b}/>}
     {key==='trade' && <Trade b={b}/>}
     {key==='duel' && <Duel b={b}/>}
     {key==='orders' && <Orders b={b}/>}
@@ -236,6 +249,8 @@ export function Panels({b}:{b:B}){
       <div className="callout"><span className="portrait"/><p>{briefs[news.asset][news.up?0:1]}</p></div>
       <p>{t(news.up?'Cette nouvelle pourrait faire monter le cours de {name} à la clôture. Le marché peut encore te surprendre.':'Cette nouvelle pourrait faire baisser le cours de {name} à la clôture. Le marché peut encore te surprendre.',{name:company.name})}</p>
       <SecondStory b={b}/>
+      <WireTip b={b}/>
+      <button className="wire-link" onClick={()=>b.dossier(news.asset)}>News · {company.name}<ChevronRight size={15}/></button>
       <button data-step="quote" className="primary" onClick={()=>b.inspect(news.asset)}>{t('Voir {name}',{name:company.name})}</button>
       <button className="text" onClick={()=>{b.recall();close()}}><RotateCcw size={16}/>{t('Rejouer le flash')}</button>
     </>}

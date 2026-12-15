@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {newCareer,newCampaigns,launch,careerMove,activate,orderLimit,openDay,rank,visitFloor,acquire,
-  buyTower,playBonus,setTrigger,odds,condition,milestones,shop,rent,towerPrice,reserve,themes} from '../game/career.ts';
+  buyTower,playBonus,setTrigger,strength,condition,milestones,shop,rent,towerPrice,reserve,themes} from '../game/career.ts';
 import {value,last,xp} from '../game/engine.ts';
 import {DeskLife,pose} from '../game/ambience.ts';
 
@@ -50,10 +50,10 @@ test('Londres protège les réserves, Cyberpunk double les ordres et Sakura réc
   const loss=move(london,end,0).trip;
   assert.equal(loss.effects[0].special,0);
   const covered=move(activate(london),end,0).trip;
-  assert.equal(covered.effects[0].special,386);
+  assert.equal(covered.effects[0].special,88);
   assert.equal(last(covered.players[0].values),4000);
   const half=move(move(begin(),trade(2)),end,0).trip;
-  assert.equal(half.effects[0].special,77);
+  assert.equal(half.effects[0].special,22);
   let cyber=activate(begin('cyber'));
   assert.equal(activate(cyber),cyber);
   assert.equal(orderLimit(cyber),6);
@@ -120,14 +120,15 @@ test('Boutique, équipement et nouvelles cartes respectent les coûts et le plaf
   const base=newCareer();
   assert.equal(acquire(base,'solar'),base);
   assert.equal(acquire(base,'coupon'),base);
-  let c={...base,rep:3400,bank:30000,points:120};
+  let c={...base,rep:3400,bank:30000,points:250};
   for(const id of Object.keys(shop)){
     const prev=c;
     c=acquire(c,id);
     assert.equal(c.bank,prev.bank-shop[id].cash);
     assert.equal(c.points,prev.points-shop[id].points);
     assert.equal(c.rep,prev.rep);
-    assert.deepEqual(acquire(c,id),c);
+    if(shop[id].slot==='supply')assert.equal(acquire(c,id).stock[id],2);
+    else assert.deepEqual(acquire(c,id),c);
   }
   let r=launch(c,'calm',()=>0);
   assert.equal(orderLimit(r),4);
@@ -145,20 +146,21 @@ test('Boutique, équipement et nouvelles cartes respectent les coûts et le plaf
 });
 
 test('Déclenchement au cours de clôture, fonds insuffisants, annulation et expiration',()=>{
-  const o={asset:2,side:'buy',qty:1,percent:-6};
+  const o={asset:0,side:'buy',qty:1,percent:-6};
   const locked=begin();
   assert.equal(setTrigger(locked,o),locked);
   const init=launch({...newCareer(),rep:800},'calm',()=>0);
-  assert.ok(odds(init.trip.market,0)>odds(init.trip.market,1));
+  assert.ok(strength(init.trip.market,0)<strength(init.trip.market,1));
   const set=setTrigger(init,o);
   assert.equal(setTrigger(set).trip.auto,undefined);
   const filled=move(set,end,0).trip;
   assert.ok(filled.effects[0].filled);
   assert.equal(filled.auto,undefined);
-  assert.equal(filled.players[0].holdings[2],1);
+  assert.equal(filled.players[0].holdings[0],1);
   assert.equal(xp(filled.players[0]),50);
   assert.equal(value(filled.players[0],filled.market),4000);
-  assert.equal(move(set,end,.99).trip.effects[0].filled,false);
+  const positive=launch({...newCareer(),rep:800},'blend');
+  assert.equal(move(setTrigger(positive,o)).trip.effects[0].filled,false);
   const spent=move(set,trade(3));
   assert.equal(move(spent,end,0).trip.effects[0].filled,false);
 });

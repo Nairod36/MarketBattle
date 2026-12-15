@@ -71,7 +71,7 @@ export function Account({b}:Props){
           const game=local?b.save:a.conflict!.progress.save;
           return <button key={String(local)} className="cloud-choice" aria-pressed={confirmed===local} onClick={()=>choose(local)}>
             <b>{local?L('Cet appareil','This device'):L('Compte','Account')+' · '+when(a.conflict!.updated)}</b>
-            <small>{game.lifetime} XP · Solo {L('J','D')}{Math.min(5,game.solo.market.day)} · {game.campaigns[game.current].rep} XP {game.current} · {game.campaigns[game.current].owned.length} {L('objets','items')}</small>
+            <small>{game.lifetime} XP · {L('Rapide','Quick')} {L('J','D')}{Math.min(5,game.solo.market.day)} · {game.campaigns[game.current].rep} XP {game.current} · {game.campaigns[game.current].owned.length} {L('objets','items')}</small>
           </button>
         })}
         <button className="primary" disabled={confirmed===undefined} onClick={()=>{a.resolve(confirmed!);choose(undefined)}}>
@@ -79,7 +79,7 @@ export function Account({b}:Props){
         </button>
       </>:<>
         <small>{L('Dernière sauvegarde','Last save')} · {when(a.user.updated)}</small>
-        <p>{L('Ton circuit solo et tes trois campagnes se synchronisent séparément dans ce compte.','Your solo circuit and three campaigns keep separate inventories in this account.')}</p>
+        <p>{L('Tes parties rapides et tes trois campagnes se synchronisent séparément dans ce compte.','Your quick games and three campaigns keep separate inventories in this account.')}</p>
         {a.status==='offline'&&<button className="primary" onClick={()=>void a.retry()}>{L('Réessayer','Retry')}</button>}
         <button className="secondary" disabled={a.status!=='saved'} onClick={()=>void a.logout()}><LogOut size={18}/>{L('Se déconnecter','Sign out')}</button>
       </>}

@@ -15,7 +15,7 @@ port=${2:-80}
 base=/opt/marketbattle
 unit=/etc/systemd/system/marketbattle.service
 cd "$(dirname "$0")/.."
-for f in server.mjs game/{engine,rooms,career,outfit,progress}.ts local/{db,accounts}.mjs drizzle/0000_rooms.sql web/{index.html,game.js,game.css} deploy/marketbattle.service; do
+for f in server.mjs game/{engine,market,rooms,career,outfit,progress}.ts local/{db,accounts}.mjs drizzle/0000_rooms.sql web/{index.html,game.js,game.css} deploy/marketbattle.service; do
   [[ -f $f ]] || fail "Fichier manquant : $f"
 done
 for tool in ip ss systemctl getent curl sha256sum tar xz awk cmp; do
@@ -92,7 +92,7 @@ else
 fi
 install -d "$base/game" "$base/local" "$base/drizzle"
 install -m 644 server.mjs package.json "$base/"
-install -m 644 game/{engine,rooms,career,outfit,progress}.ts "$base/game/"
+install -m 644 game/{engine,market,rooms,career,outfit,progress}.ts "$base/game/"
 install -m 644 local/{db,accounts}.mjs "$base/local/"
 install -m 644 drizzle/0000_rooms.sql "$base/drizzle/"
 cp -R web licenses "$base/"

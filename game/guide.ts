@@ -31,10 +31,10 @@ export function useGuide(theme:Theme='london'){
   const features=[
     L('PC de récup’ · 3 ordres','Salvaged PC · 3 orders'),
     L('Écran plat · Ordre automatique','Flat screen · Conditional order'),
-    L('Double écran · Probabilités de hausse','Dual screens · Odds of a rise'),
-    L('Bureau en noyer · Carte Conviction','Walnut desk · Conviction card'),
-    L('Projection · 4ᵉ ordre quotidien','Projection · Fourth daily order'),
-    L('Terminal privé · Achat de la tour','Private terminal · Buy the tower'),
+    L('Double écran · Pression à l’ouverture','Dual screens · Opening pressure'),
+    L('Achat sur repli · Stop de vente','Buy the dip · Stop loss'),
+    L('Prise de gains · 4ᵉ ordre','Take profit · Fourth order'),
+    L('Vente à découvert · Achat de la tour','Short sale · Buy the tower'),
   ];
   const jobs:Record<Contract,string>={
     calm:L('Premier cap','Steady climb'),blend:campaign.job,dash:L('Contre la montre','Beat the clock'),
@@ -54,12 +54,20 @@ export function useGuide(theme:Theme='london'){
   };
   const names:Record<Item,string>={
     basic:L('Minuit','Midnight'),ember:L('Braise','Ember'),lagoon:L('Lagon','Lagoon'),sakura:'Sakura',solar:L('Or solaire','Solar gold'),
+    alpine:L('Alpin','Alpine'),comet:L('Comète','Comet'),calico:L('Écaille','Calico'),mist:L('Brume','Mist'),
+    bonsai:L('Bonsaï','Bonsai'),hourglass:L('Sablier','Hourglass'),
+    ticket:L('Bon d’ordre','Order pass'),policy:L('Assurance','Insurance'),wire:L('Dépêche','News tip'),
     tuxedo:L('Smoking','Tuxedo'),ginger:L('Caramel','Ginger'),cloud:L('Nuage','Cloud'),
     bare:L('Bureau nu','Clear desk'),coffee:L('Café chaud','Hot coffee'),droid:L('Mini robot','Mini bot'),globe:L('Saturne','Saturn'),
     grant:L('Mécénat','Patronage'),autopilot:L('Précision','Precision'),
     coupon:L('Réserve','Reserve'),rally:L('Rallye','Rally'),conviction:'Conviction',
   };
   const details:Partial<Record<Item,string>>={
+    ticket:L('Ajoute un ordre manuel pour cette séance.','Adds one manual order for this session.'),
+    policy:L('Couvre la perte nette du jour, dans la limite de 5 % du capital initial du contrat.','Covers today’s net loss up to 5% of the contract’s opening capital.'),
+    wire:L('Lis le prochain flash de Mia un jour en avance. Utilisable jusqu’au jour 4.','Read Mia’s next headline a day early. Available through day 4.'),
+    bonsai:L('Pin en cascade dans une coupe émaillée. Le feuillage suit la brise.','A windswept pine in a glazed pot. Its leaves sway in the breeze.'),
+    hourglass:L('Monture en laiton et sable doré. Il se retourne tout seul.','Brass frame and golden sand. Turns itself over.'),
     coupon:L('Garde 25 % du capital de la veille en liquide pour gagner 2,50 $.','Keep 25% of yesterday’s value in cash to earn $2.50.'),
     rally:L('+1,80 $ par titre en portefeuille qui monte, jusqu’à trois.','Earn $1.80 per rising stock you hold, up to three.'),
     conviction:L('+5 $ si ton pronostic est juste et que tu détiens le titre.','Earn $5 if your prediction is right and you hold the stock.'),

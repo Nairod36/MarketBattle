@@ -1,4 +1,5 @@
-import {apply,available,bias,change,closeDay,companies,count,DAYS,emptyPlayer,last,ORDERS,start,START,TARGET,value,
+import type {Difficulty} from './market.ts';
+import {apply,available,buyingPower,bias,change,closeDay,companies,count,DAYS,emptyPlayer,last,ORDERS,start,START,TARGET,value,
   type Card,type Game,type Market,type Order,type Player} from './engine.ts';
 
 export const rivals=[
@@ -13,13 +14,12 @@ export type Rival={id:number;player:Player};
 // Older solo games have no opponent. They can still finish with the 110 $ objective.
 export type Solo=Game & {rival?:Rival};
 export const soloTarget=(opening:number)=>Math.ceil(opening*TARGET/START);
-export function soloGame(id=0,first=false,rng=Math.random,capital=START):Solo{
-  const game=start(),rival=emptyPlayer();
+export function soloGame(id=0,cycle=0,difficulty:Difficulty='beginner',capital=START):Solo{
+  const game=start(false,false,0,difficulty,cycle),rival=emptyPlayer();
   for(const player of [game.players[0],rival]){
     player.cash=capital;
     player.values=[capital];
   }
-  if(!first)game.market.news.asset=Math.floor(rng()*companies.length);
   return {...game,rival:{id,player:rival}};
 }
 
@@ -32,7 +32,7 @@ export function unlocked(id:number,medals:number[]){
 }
 
 // Only the public opening quotes and headlines are visible here. Rivals submit
-// the same validated orders as players, before the first random close is drawn.
+// the same validated orders as players, without seeing the closing quotes.
 function plan({id,player:p}:Rival,m:Market){
   apply(p,m,{kind:'guess',direction:m.news.up?'up':'down'});
   const ranked=companies.map((_,i)=>i).sort((a,b)=>{
@@ -47,19 +47,25 @@ function plan({id,player:p}:Rival,m:Market){
     return Math.floor(budget/last(m.charts[i]));
   });
   function order(asset:number,qty:number,side:Order['side']){
-    if(qty>0 && count(p,m.day)<ORDERS)apply(p,m,{kind:'trade',order:{asset,qty,side}});
+    if(qty>0 && count(p,m.day)<ORDERS)apply(p,m,{kind:'trade',order:{asset,qty:Math.min(qty,10000),side}});
   }
   for(const i of ranked.slice().reverse())order(i,p.holdings[i]-targets[i],'sell');
-  for(const i of ranked)order(i,Math.min(targets[i]-p.holdings[i],Math.floor(p.cash/last(m.charts[i]))),'buy');
+  for(const i of ranked)order(i,Math.min(targets[i]-p.holdings[i],buyingPower(m,p.cash,last(m.charts[i]))),'buy');
 
+  if(m.difficulty==='advanced'){
+    const asset=ranked.at(-1)!;
+    const qty=Math.floor(buyingPower(m,p.cash,last(m.charts[asset]))*.5);
+    if(id>0&&qty&&bias(m,asset)<-.03)apply(p,m,{kind:'plan',plan:{kind:'short',asset,qty}});
+    else if(p.holdings[ranked[0]])apply(p,m,{kind:'plan',plan:{kind:'stop',asset:ranked[0],qty:p.holdings[ranked[0]]}});
+  }
   const card:Card|undefined=id>0 && m.day===(id===2?1:2)?'boost':
     m.day===(id===0?4:5)?'guard':undefined;
   if(card && available(p,card))apply(p,m,{kind:'card',card});
   apply(p,m,{kind:'end'});
 }
-export function closeSolo(game:Solo,rng=Math.random){
+export function closeSolo(game:Solo){
   if(game.market.day>DAYS)return;
   if(game.rival)plan(game.rival,game.market);
   const players=game.rival?[...game.players,game.rival.player]:game.players;
-  closeDay({players,market:game.market},false,Date.now(),rng);
+  closeDay({players,market:game.market});
 }

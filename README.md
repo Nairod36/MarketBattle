@@ -1,9 +1,9 @@
 # MarketBattle
 
-Jeu de bourse fictive en français et en anglais, conçu pour le téléphone. Chaque joueur commence avec 100 $ virtuels et gère son portefeuille pendant cinq journées. Les nouvelles de Mia influencent la séance suivante. Les quêtes rapportent de l’expérience.
+Jeu de bourse fictive en français et en anglais, conçu pour le téléphone. Une partie dure cinq séances. Le budget par défaut est de 100 $ en partie rapide et en duel, et de 40 $ pour commencer une campagne. Les nouvelles de Mia influencent la séance suivante. Les quêtes rapportent de l’expérience.
 
 - **Carrière** — trois campagnes indépendantes avec une progression de la loge au penthouse. Chaque bâtiment a six pièces à débloquer, un pouvoir et un contrat spécial.
-- **Circuit solo** — atteindre 110 $ et dépasser Nox, puis Iris et Kyo. Chaque victoire débloque le rival suivant. Les parties commencées avant la version 1.3 conservent leur ancien objectif.
+- **Partie rapide** — gagner au moins 10 % et dépasser Nox, puis Iris et Kyo. Chaque victoire débloque le rival suivant. Les parties commencées avant la version 1.3 conservent leur ancien objectif.
 - **Duel** — affronter un ami par code ou à tour de rôle sur le même écran. Le portefeuille le mieux valorisé remporte les 200 $ fictifs du pot. En cas d’égalité, chacun récupère 100 $.
 
 Aucun cours réel, achat intégré ou retrait d’argent.
@@ -12,7 +12,7 @@ Aucun cours réel, achat intégré ou retrait d’argent.
 
 Dans la version HTTPS, ouvre **Mon profil → Invité → Créer un compte**. Choisis un pseudo et un mot de passe d’au moins 12 caractères. Tiens-le à l’abri, la bêta ne propose pas de récupération par e-mail. La création copie la partie invitée. Les modifications suivantes sont enregistrées dans le compte. La partie invitée reste accessible après déconnexion sur cet appareil.
 
-Sur un autre téléphone, ouvre **Mon profil → Invité → Connexion** avec les mêmes identifiants. Le point vert du profil confirme la sauvegarde. Un point orange indique une mise à jour en cours. Si le point devient rouge, ouvre le compte pour vérifier la connexion ou choisir entre deux sauvegardes. Ce choix concerne toute la progression du compte. Les trois campagnes et le circuit Solo ont chacun leur inventaire. Les accès aux duels en direct restent dans l’onglet d’origine.
+Sur un autre téléphone, ouvre **Mon profil → Invité → Connexion** avec les mêmes identifiants. Le point vert du profil confirme la sauvegarde. Un point orange indique une mise à jour en cours. Si le point devient rouge, ouvre le compte pour vérifier la connexion ou choisir entre deux sauvegardes. Ce choix concerne toute la progression du compte. Les trois campagnes et le mode Partie rapide ont chacun leur inventaire. Les accès aux duels en direct restent dans l’onglet d’origine.
 
 En cas de coupure pendant le jeu, une copie des modifications en attente est conservée sur cet appareil si son navigateur l’autorise. Attends la confirmation de sauvegarde avant de changer d’appareil. Le fichier autonome et la version Wi-Fi HTTP se jouent en invité.
 
@@ -24,7 +24,7 @@ Tap the **EN** globe on the trading floor or choose **Paramètres → Langue →
 
 ## Jouer immédiatement
 
-Après extraction, ouvre **Jouer.html** dans un navigateur récent. Garde le dossier web à côté du lanceur. Pour obtenir une version en un seul fichier à partager, lance `node standalone.mjs` avec Node.js 24. Le fichier **MarketBattle-hors-ligne.html** regroupe le jeu, les images et les polices. Le mode solo et le duel sur un seul écran fonctionnent sans serveur. Certains aperçus de fichiers mobiles bloquent les scripts. Dans ce cas, utilise la version servie par ordinateur.
+Après extraction, ouvre **Jouer.html** dans un navigateur récent. Garde le dossier web à côté du lanceur. Pour obtenir une version en un seul fichier à partager, lance `node standalone.mjs` avec Node.js 24. Le fichier **MarketBattle-hors-ligne.html** regroupe le jeu, les images et les polices. Les parties rapides, les campagnes et le duel sur un seul écran fonctionnent sans serveur. Certains aperçus de fichiers mobiles bloquent les scripts. Dans ce cas, utilise la version servie par ordinateur.
 
 ## Les trois campagnes
 
@@ -38,27 +38,27 @@ Dans **Carrière**, touche **Londres 90**, **Cyberpunk** ou **Sakura**. Le chang
 
 Commence avec 40 $ fictifs et signe un contrat de cinq jours. Choisis un talent parmi trois au début des jours 2 et 4. Les talents disparaissent au terme du contrat. Les gains et pertes sont reportés sur le suivant, avec une réserve minimale de 20 $. La prime exige d’atteindre la cible et les conditions du contrat.
 
-Le **Bilan** montre les 30 derniers contrats. La **Boutique** propose des tenues, pelages, objets de bureau, cartes et bonus. Les achats se font entre les contrats. Chaque tranche de 25 XP de contrat rapporte un point, avec deux points supplémentaires en cas de victoire. La boutique affiche un gros plan et une vue du bureau avant achat, y compris pour les objets verrouillés. Chaque achat et chaque équipement restent propres à la campagne choisie. Les anciennes sauvegardes conservent leurs achats. En Solo, touche le personnage pour ouvrir le vestiaire indépendant. Chaque trophée du circuit y débloque une tenue à équiper sans achat. Le Duel utilise uniquement l’apparence de départ.
+Le **Bilan** montre les 30 derniers contrats. La **Boutique** propose des tenues, pelages, objets de bureau, cartes et bonus. Les achats se font entre les contrats. Chaque tranche de 25 XP de contrat rapporte un point, avec deux points supplémentaires en cas de victoire. La boutique affiche un gros plan et une vue du bureau avant achat, y compris pour les objets verrouillés. Chaque achat et chaque équipement restent propres à la campagne choisie. Les anciennes sauvegardes conservent leurs achats. En partie rapide, touche le personnage pour ouvrir le vestiaire indépendant. Chaque trophée du circuit y débloque une tenue à équiper sans achat. Le Duel utilise uniquement l’apparence de départ.
 
-L’**Ascenseur** permet de revisiter les pièces débloquées aux seuils de 0, 150, 800, 1 500, 2 300 et 3 300 XP. Le deuxième palier ouvre les ordres automatiques à la clôture. Le troisième affiche les probabilités de hausse. Le cinquième ajoute un ordre quotidien. Au dernier palier, réunis 200 $ pour acheter le bâtiment pour 180 $, conserver 20 $ et toucher 6 $ de loyers par contrat avec au moins un ordre.
+L’**Ascenseur** permet de revisiter les pièces débloquées aux seuils de 0, 150, 800, 1 500, 2 300 et 3 300 XP. Le deuxième palier ouvre les ordres automatiques à la clôture. Le troisième affiche la pression à l’ouverture. Le quatrième ajoute les achats sur repli et les stops de vente. Le cinquième ajoute un ordre quotidien et la prise de gains automatique. Le sixième donne accès à la vente à découvert. Au dernier palier, réunis 200 $ pour acheter le bâtiment pour 180 $, conserver 20 $ et toucher 6 $ de loyers par contrat avec au moins un ordre.
 
 ## Le bureau animé
 
 Le trader surveille son écran, tape sur le clavier, manipule la souris et se tourne vers son carnet. Touche l’un de ces trois objets pour lui proposer un geste. Un ordre déclenche une saisie au clavier et un pronostic un mouvement de souris. Le chat s’étire, quitte la table et revient quelques secondes plus tard. Une caresse retarde son départ.
 
-Touche le moniteur pour passer au titre suivant. La vue agrandie affiche le cours et la variation sous la scène. Touche le personnage pour accéder à la boutique en Carrière ou au vestiaire en Solo. Les ordres manuels affichent le symbole, le sens et la quantité. Le personnage réagit aux résultats lors de la réouverture du marché.
+Touche le moniteur pour passer au titre suivant. La vue agrandie affiche le cours et la variation sous la scène. Touche le personnage pour accéder à la boutique en Carrière ou au vestiaire en partie rapide. Les ordres manuels affichent le symbole, le sens et la quantité. Le personnage réagit aux résultats lors de la réouverture du marché.
 
 La vue agrandie conserve la même animation. Celle-ci s’interrompt quand le bureau sort de l’écran ou que l’onglet est masqué. Les chronomètres des duels et des urgences continuent. Pour figer les personnages, choisis les animations réduites dans les paramètres ou sur ton appareil.
 
 Le bouton **Jour** et **Comment jouer ?** ouvrent le parcours guidé de Mia. Tu peux fermer la fiche sans passer d’ordre ou confirmer un véritable achat avec ta monnaie de jeu. En Carrière, le **Guide de carrière** permet d’essayer un objet sans le payer.
 
-À la clôture du jour en Solo, en Carrière et en duel local, le personnage rejoint le lit. À chaque changement de pièce dans la tour, la cabine affiche les étages traversés. Touche **Passer** ou utilise les animations réduites. Les duels en ligne restent jouables sans interruption pendant le chronomètre.
+À la clôture du jour en partie rapide, en Carrière et en duel local, le personnage rejoint le lit. À chaque changement de pièce dans la tour, la cabine affiche les étages traversés. Touche **Passer** ou utilise les animations réduites. Les duels en ligne restent jouables sans interruption pendant le chronomètre.
 
 ## Le circuit et les cartes
 
-Ouvre **Solo** pour examiner les rivaux et choisir un défi débloqué. Chacun commence à 100 $ et joue ses ordres avant le tirage des cours. Nox garde une réserve, Iris répartit ses achats et Kyo concentre son capital. Le bilan révèle la principale position de ton rival. Les trophées sont inclus dans la sauvegarde.
+Ouvre **Partie rapide** pour examiner les rivaux et choisir un défi débloqué. Le rival reçoit la même mise et joue avant la clôture. Nox garde une réserve, Iris répartit ses achats et Kyo concentre son capital. Le bilan révèle la principale position de ton rival. Les trophées sont inclus dans la sauvegarde.
 
-En solo comme en duel, touche **Cartes** puis sélectionne et confirme ton choix. La carte est engagée jusqu’à la clôture. Tu peux jouer une seule carte par jour, une seule fois chacune sur les cinq journées. Les cartes sont gratuites et ne consomment aucun ordre.
+En partie rapide comme en duel, touche **Cartes** puis sélectionne et confirme ton choix. La carte est engagée jusqu’à la clôture. Tu peux jouer une seule carte par jour, une seule fois chacune sur les cinq journées. Les cartes sont gratuites et ne consomment aucun ordre.
 
 | Carte | Effet sur le portefeuille |
 | --- | --- |
@@ -66,7 +66,13 @@ En solo comme en duel, touche **Cartes** puis sélectionne et confirme ton choix
 | Turbo | Avec un bon pronostic, ajoute le gain net du jour dans la limite de 5 $. |
 | Trio | Ajoute 4 $ si tu possèdes au moins trois titres différents et qu’au moins deux progressent. |
 
-Au jour 2, une seconde nouvelle apparaît dans le flash de Mia. Repère la mention **Écho** dans le marché et touche le titre concerné. La nouvelle principale déplace la variation de 9 points, l’écho de 7 points, à la hausse ou à la baisse. La variation aléatoire propre à chaque titre est comprise entre −12 et +12 points. En finale, l’intervalle passe à ±18 points. La fiche d’ordre affiche l’impact possible sur les titres que tu détiendrais après l’opération, hors cartes.
+## Lire le marché
+
+L’onglet **News** suit les cinq entreprises. Touche une ligne pour consulter les annonces et les clôtures de ce titre, puis passer un ordre. Mia et l’écho ont un effet initial de ±8,2 et ±6,2 points. La conjoncture et la tendance récente modifient la première réaction. Les ventes sont comparées aux prévisions aux jours 3 et 5 en Débutant et dès le deuxième jour en Avancé. La distance à la moyenne des cinq derniers cours et les suites de l’annonce précédente interviennent à la clôture. Un titre qui s’est emballé peut ainsi repartir dans l’autre sens. Le scénario, les nouvelles et les cours précédents déterminent les prix. Les deux participants à un duel partagent ce calcul.
+
+En **Débutant**, trois ordres manuels sont gratuits chaque jour. En **Avancé**, les secteurs réagissent plus fortement et chaque ordre exécuté coûte 0,5 % arrondi au centime supérieur. L’hôte choisit la difficulté du duel. L’ordre de stratégie est privé et supplémentaire, à raison d’un par séance. Les achats sur repli et les stops s’exécutent à −3 %, les prises de gains à +5 %, si le prix franchit ce seuil pendant la séance. Une vente à découvert simule la variation inverse entre ouverture et clôture, dans la limite du montant disponible. Un ordre sans provision suffisante à l’exécution expire.
+
+Dans **Boutique → Stock**, chaque campagne peut conserver neuf exemplaires de chaque consommable. Pendant un contrat, ouvre **Cartes** pour en utiliser un par jour en plus de ta carte. Le bon d’ordre ajoute une opération manuelle. L’assurance rembourse la perte nette à hauteur de 5 % du capital initial du contrat. La dépêche révèle le flash du lendemain jusqu’au quatrième jour.
 
 ## Bêta sur une seconde IPv4 avec Docker
 
@@ -146,7 +152,7 @@ La commande `node server.mjs` réserve le serveur à l’ordinateur. L’adresse
 
 Mia entre dans le bureau pour te présenter les nouvelles. Touche le bouton de rediffusion pour revoir son arrivée. À chaque séance, choisis **Hausse** ou **Baisse** pour le titre annoncé. Le premier pronostic juste rapporte 15 XP, le deuxième de suite 30 XP et les suivants 45 XP. Un pronostic est gratuit, définitif et indépendant des ordres.
 
-Touche une entreprise. Choisis une quantité puis confirme l’ordre. Les actions détenues sont visibles sous **Positions**. La valeur totale comprend les titres encore en portefeuille. Le cours évolue à la clôture de chaque journée, avec un effet lié à la nouvelle et une variation aléatoire.
+Touche une entreprise. Choisis une quantité puis confirme l’ordre. Les actions détenues sont visibles sous **Positions**. La valeur totale comprend les titres encore en portefeuille. Le cours évolue à la clôture de chaque journée, selon les nouvelles, la conjoncture et les cours précédents.
 
 Tu disposes de trois ordres par jour. Un ordre peut inclure plusieurs actions de la même entreprise. L’éclair au-dessus des titres indique tes ordres restants. La barre en bas de l’écran garde les cartes et les quêtes à portée du pouce. La clôture décompose les gains, les pertes et les séries. Les réglages permettent de réduire les animations et de couper les sons ou les vibrations disponibles.
 

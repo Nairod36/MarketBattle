@@ -55,7 +55,7 @@ try{
   const width=await shop.locator('.work-plane').evaluate(x=>x.clientWidth/x.parentElement.clientWidth);
   assert.ok(width>=.72&&width<=.83);
   await button(shop,'Boutique');
-  for(const [label,n] of [['Style',8],['Cartes',3],['Bonus',2],['Bureau',4]]){
+  for(const [label,n] of [['Style',12],['Cartes',3],['Bonus',2],['Stock',3],['Bureau',6]]){
     await button(shop,label);
     assert.equal(await shop.locator('.shelves canvas').count(),n);
     assert.ok(await shop.locator('.sheet').evaluate(x=>x.scrollWidth<=x.clientWidth+1));
@@ -81,10 +81,10 @@ try{
   assert.equal(equipped.campaigns.london.bank,3800);
   assert.deepEqual(equipped.solo,old.solo);
   assert.deepEqual(equipped.campaigns.sakura,old.campaigns.sakura);
-  await button(shop,'Solo');
+  await button(shop,'Partie rapide');
   assert.equal(await pixels(actor),original);
   await button(shop,'Personnaliser le personnage');
-  await shop.getByRole('heading',{name:'Vestiaire solo'}).waitFor();
+  await shop.getByRole('heading',{name:'Vestiaire rapide'}).waitFor();
   assert.equal(await shop.locator('[data-item]').count(),0);
   await button(shop,'Fermer');
   await button(shop,'Agrandir la scène');
@@ -116,7 +116,7 @@ try{
     await guide.locator('.tour-note').waitFor({state:'detached'});
   };
   await tap(guide,'.day');
-  await tour(['monitor','news','quote','side button','place','positions','market','cards','close','closeDay']);
+  await tour(['monitor','news','quote','side button','place','positions','market','journal','company','close','market','cards','close','closeDay']);
   await guide.locator('[data-film="night"]').waitFor();
   await guide.waitForFunction(()=>{
     const c=document.querySelector('.film-world canvas');
@@ -178,7 +178,7 @@ try{
   await firstPhone.locator('.scene .actors[data-prop="coffee"]').waitFor();
   await enter(secondPhone,false);
   await secondPhone.locator('.scene .actors[data-prop="coffee"]').waitFor();
-  await button(secondPhone,'Solo');
+  await button(secondPhone,'Quick play');
   await secondPhone.locator('.scene .actors[data-prop="bare"]').waitFor();
   assert.equal(await secondPhone.locator('.tabs .number').innerText(),'1');
   await secondPhone.locator('.sync-led.saved').waitFor();
@@ -196,6 +196,43 @@ try{
   console.log('390px · sign up, autosave, reload, second phone login, separate guest and logout OK');
   }catch(e){checks.push(e);console.error(e)}
   if(checks.length)throw checks[0];
+  const trial=await phone('fr-FR',320);
+  await button(trial,'Partie rapide');
+  await button(trial,'Avancé');
+  await tap(trial,'.sheet .primary');
+  await trial.locator('.sheet').waitFor({state:'detached'});
+  assert.equal((await saved(trial)).market.difficulty,'advanced');
+  await button(trial,'News');
+  assert.equal(await trial.locator('.wire-line').count(),5);
+  assert.ok(await trial.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await trial.locator('.wire-line').first().tap();
+  await trial.locator('.drivers').waitFor();
+  await tap(trial,'.sheet .primary');
+  await tap(trial,'.strategy summary');
+  await button(trial,'Vente à découvert');
+  await tap(trial,'.strategy .secondary');
+  await trial.locator('.sheet').waitFor({state:'detached'});
+  assert.equal((await saved(trial)).players[0].plan.kind,'short');
+  await tap(trial,'.next');
+  await trial.locator('.closing-news').waitFor();
+  await button(trial,'Ouvrir le jour 2');
+  await button(trial,'News');
+  await trial.locator('.wire-line').first().tap();
+  await trial.locator('.wire-history').waitFor();
+  await button(trial,'Fermer');
+  await button(trial,'Carrière');
+  await button(trial,'Boutique');
+  await button(trial,'Stock');
+  await tap(trial,'.sheet .primary');
+  await button(trial,'Fermer');
+  await button(trial,'Choisir un contrat');
+  await tap(trial,'.sheet .primary');
+  await tap(trial,'.pocket');
+  await tap(trial,'[data-use=ticket]');
+  await button(trial,'Fermer');
+  await trial.locator('.power-meter').filter({hasText:'4/4'}).waitFor();
+  await trial.close();
+  console.log('320px · mode avancé, News, stratégie, clôture et consommable de carrière OK');
   const a=await phone('fr-FR',320);
   await checkControls(a);
   await a.locator('.stock').first().tap();
@@ -283,6 +320,7 @@ try{
   await language(b,'en');
   await checkControls(b);
   await button(b,'Duel');
+  await button(b,'Advanced');
   await button(b,'Create room');
   const code=await b.locator('.code').innerText();
   await button(a,'Duel');
@@ -293,6 +331,7 @@ try{
   const session=p=>p.evaluate(()=>JSON.parse(sessionStorage.getItem('marketbattle-v1')));
   const first=await session(a),second=await session(b);
   assert.deepEqual(first.view.market,second.view.market);
+  assert.equal(first.view.market.difficulty,'advanced');
   assert.notEqual(first.view.seat,second.view.seat);
   assert.match(await a.locator('.day').innerText(),/Jour/i);
   assert.match(await b.locator('.day').innerText(),/Day/i);

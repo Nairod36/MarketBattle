@@ -25,6 +25,10 @@ export function Tutor({b,handler}:{b:B;handler:RefObject<((event:MouseEvent)=>vo
     ['place',L('Vérifie la quantité. Confirme pour jouer ou ferme sans passer d’ordre.','Check quantity. Confirm to trade or close to skip the order.')],
     ['positions',L('Ouvre Positions pour retrouver tes actions.','Open Holdings to see your shares.')],
     ['market',L('Reviens au marché pour comparer les cours.','Return to Market to compare prices.')],
+    ['journal',L('Ouvre News pour comparer les annonces et la tendance de chaque titre.','Open News to compare headlines and trends for every stock.')],
+    ['company',L('Suis l’entreprise à la une et découvre ce qui influence son cours.','Track the lead company and see what moves its price.')],
+    ['close',L('Ferme la fiche pour revenir au journal.','Close the profile to return to the news.')],
+    ['market',L('Reviens aux cotations.','Return to the quotes.')],
     ['cards',L('Découvre tes cartes. Une seule peut servir par jour.','Inspect your cards. You can play one per day.')],
     ['close',L('Ferme les cartes pour retourner à la séance.','Close the cards to return to trading.')],
     ['closeDay',b.online?L('Valide ton tour quand tu es prêt. Le chrono reste actif.','End your turn when ready. The clock keeps running.'):

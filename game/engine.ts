@@ -1,4 +1,5 @@
-// Amounts are in cents. Only the closing auction moves prices.
+import {calendar,openingCharts,quote,regimeOf,type SessionPrint,type Difficulty,type Quote} from './market.ts';
+// Cents throughout. Every seat sees the same opening quotes and auction path.
 export const DAYS = 5, START = 10_000, TARGET = 11_000, ORDERS = 3, ROUND = 90_000;
 export const companies = [
   { name: 'NovaTech', ticker: 'NOVA', sector: 'Technologie', price: 2450, change: 4.2, color: '#9575ff' },
@@ -28,7 +29,7 @@ export const events=[
   {asset:4,up:true,headline:'Les cantines de la ville choisissent GreenLeaf.'},
   {asset:4,up:false,headline:'La grêle endommage les serres de GreenLeaf.'},
 ];
-export type Market = {event?:number;day:number; charts:number[][]; news:News; deadline:number};
+export type Market = {cycle?:number;difficulty?:Difficulty;rank?:number;tape?:SessionPrint[];event?:number;day:number; charts:number[][]; news:News; deadline:number};
 export type Order = {asset:number; side:'buy'|'sell'; qty:number};
 export type Direction='up'|'down';
 export const cards={
@@ -38,20 +39,25 @@ export const cards={
 };
 export type Card=keyof typeof cards;
 export const deck=Object.keys(cards) as Card[];
+export const plans=['dip','stop','take','short'] as const;
+export type Plan={kind:typeof plans[number];asset:number;qty:number};
+export type Execution=Plan & {filled:boolean;price:number;gain:number;fee:number};
 export type Recap = {
+  execution?:Execution;fees?:number;
   card?:Card; cardGain?:number;
   day:number; asset:number; change:number; difference:number; moves:number[];
   guess?:Direction; streak:number; bonus:number; earned:number;
 };
 export type Player = {
+  plan?:Plan;
   card?:Card;
   guess?:Direction; history?:Recap[];
   cash:number; holdings:number[]; costs:number[];
-  trades:(Order & {price:number; day:number})[];
+  trades:(Order & {price:number; day:number;fee?:number;intraday?:boolean})[];
   quests:number[]; rush:number[]; values:number[]; ready:boolean;
 };
 export type Game = {market:Market; players:Player[]};
-export type Action = {kind:'card';card:Card} | {kind:'trade'; order:Order} | {kind:'end'} | {kind:'guess';direction:Direction};
+export type Action = {kind:'plan';plan:Plan|null} | {kind:'card';card:Card} | {kind:'trade'; order:Order} | {kind:'end'} | {kind:'guess';direction:Direction};
 export const emptyPlayer = ():Player => ({
   cash:START, holdings:companies.map(()=>0), costs:companies.map(()=>0),
   trades:[], quests:[], rush:[], values:[START], ready:false,
@@ -64,7 +70,7 @@ export function change(series:number[]) {
   return (last(series)/series[series.length-2]-1)*100;
 }
 export function count(p:Player, day:number) {
-  return p.trades.filter(t=>t.day===day).length;
+  return p.trades.filter(t=>t.day===day&&!t.intraday).length;
 }
 export function payout(mine:number, theirs:number){
   return mine===theirs ? START : mine>theirs ? 2*START : 0;
@@ -77,32 +83,61 @@ export function xp(p:Player) {
 export function available(p:Player,id:Card){
   return p.card!==id && !p.history?.some(r=>r.card===id);
 }
-export function volatility(m:Market){
-  return m.day===DAYS ? .18 : .12;
-}
 export function bias(m:Market,i:number){
-  if(m.news.asset===i)return m.news.up ? .09 : -.09;
-  const event=m.event===undefined?undefined:events[m.event];
-  return event?.asset===i?(event.up ? .07 : -.07):0;
+  const q=quote(m,i);
+  return (q.headline+q.sector+q.trend)/10000;
 }
-
-const stories = [
-  [0, 2, 1, 0, 4, 5, 2, 6, 9, 6, 7, 4, 6, 5, 9, 11, 10, 14, 11, 13, 12, 16],
-  [17, 13, 16, 14, 15, 10, 8, 9, 7, 11, 9, 12, 8, 5, 6, 2, 5, 4, 7, 4, 3, 0],
-  [0, 4, 3, 6, 5, 2, 4, 6, 3, 5, 4, 8, 11, 9, 12, 10, 14, 11, 12, 10, 14, 18],
-  [14, 11, 12, 15, 13, 8, 11, 9, 10, 7, 8, 4, 2, 5, 4, 8, 6, 9, 6, 4, 5, 2],
-  [0, 2, 0, 4, 6, 3, 7, 5, 10, 8, 10, 6, 4, 6, 9, 8, 11, 14, 11, 12, 10, 15],
-];
-export function start(duel=false, online=false, now=Date.now()):Game {
+export function start(duel=false,online=false,now=Date.now(),difficulty:Difficulty='beginner',cycle=0,rank?:number):Game {
+  const {news,event}=calendar(cycle,1);
   return {
-    market: {day:1, news:{asset:0,up:true}, deadline:online ? now+ROUND : 0,
-      charts:companies.map(({price,change},i)=>{
-        const series=stories[i].map(n=>Math.round(price*(1+(n-last(stories[i]))*0.007)));
-        series[series.length-2]=Math.round(price/(1+change/100));
-        return series;
-      })},
-    players:duel ? [emptyPlayer(),emptyPlayer()] : [emptyPlayer()]
+    market:{day:1,news,event,cycle,difficulty,...(rank?{rank}:{}),tape:[],deadline:online?now+ROUND:0,
+      charts:openingCharts(companies.map(c=>c.price),cycle,difficulty,rank)},
+    players:duel?[emptyPlayer(),emptyPlayer()]:[emptyPlayer()]
   };
+}
+export const fee=(m:Market,gross:number)=>m.difficulty==='advanced'?Math.ceil(gross/200):0;
+export const buyingPower=(m:Market,cash:number,price:number)=>
+  Math.min(10000,Math.floor(cash*200/(price*(m.difficulty==='advanced'?201:200))));
+export const planLevel=(kind:Plan['kind'])=>kind==='short'?6:kind==='take'?5:4;
+export function supports(m:Market,kind:Plan['kind']){
+  return m.difficulty==='advanced'||(m.rank??0)>=planLevel(kind);
+}
+export function threshold(open:number,kind:Plan['kind']){
+  return kind==='short'?open:kind==='take'?Math.ceil(open*105/100):Math.floor(open*97/100);
+}
+export function planLimit(m:Market,p:Player,i:number,kind:Plan['kind']){
+  if(!supports(m,kind)||!companies[i])return 0;
+  if(kind==='take'||kind==='stop')return Math.min(10000,p.holdings[i]);
+  return buyingPower(m,p.cash,Math.max(1,threshold(last(m.charts[i]),kind)));
+}
+function exchange(p:Player,m:Market,order:Order,price:number,intraday=false){
+  const {asset,qty,side}=order,buy=side==='buy',owned=p.holdings[asset],total=qty*price;
+  const commission=fee(m,total);
+  if(buy && total+commission>p.cash)throw Error('Solde insuffisant.');
+  if(!buy && qty>owned)throw Error('Quantité indisponible.');
+  const profit=!buy && (total-commission)*owned>p.costs[asset]*qty;
+  p.cash+=(buy?-total:total)-commission;
+  p.holdings[asset]+=buy?qty:-qty;
+  p.costs[asset]=buy?p.costs[asset]+total+commission:Math.round(p.costs[asset]*(owned-qty)/owned);
+  p.trades.push({asset,side,qty,price,day:m.day,...(commission?{fee:commission}:{}),...(intraday?{intraday:true}:{})});
+  const ok=[buy,p.holdings.filter(Boolean).length>=2,profit,count(p,m.day)>=2,!buy];
+  if(ok[m.day-1]&&!p.quests.includes(m.day))p.quests.push(m.day);
+}
+// One private instruction, evaluated against the same open → reaction → close
+// path for both seats. Recheck funds after manual trades, with no partial fills.
+function execute(p:Player,m:Market,quotes:Quote[]):Execution|undefined{
+  const plan=p.plan;
+  if(!plan)return;
+  delete p.plan;
+  const {kind,asset,qty}=plan,q=quotes[asset];
+  const price=threshold(q.open,kind);
+  const crossed=kind==='short'||(kind==='take'?Math.max(q.reaction,q.close)>=price:Math.min(q.reaction,q.close)<=price);
+  if(!crossed||qty>planLimit(m,p,asset,kind))return {...plan,price,filled:false,gain:0,fee:0};
+  const commission=fee(m,price*qty);
+  const gain=(kind==='dip'?1:-1)*(q.close-price)*qty;
+  if(kind==='short')p.cash+=gain-commission;
+  else exchange(p,m,{asset,qty,side:kind==='dip'?'buy':'sell'},price,true);
+  return {...plan,price,filled:true,gain,fee:commission};
 }
 export const goals = [
   ['Premier trade', 'Achète ta première action.'],
@@ -124,6 +159,14 @@ export function questProgress(p:Player,day:number) {
 }
 export function apply(p:Player,m:Market,a:Action,now=Date.now(),maxOrders=ORDERS) {
   if(p.ready || m.day>DAYS) throw Error('Séance terminée.');
+  if(a?.kind==='plan'){
+    const plan=a.plan;
+    if(plan===null){delete p.plan;return;}
+    if(!plan||!plans.includes(plan.kind)||!Number.isInteger(plan.asset)||!Number.isSafeInteger(plan.qty)||
+      plan.qty<1||plan.qty>planLimit(m,p,plan.asset,plan.kind))throw Error('Stratégie indisponible.');
+    p.plan={kind:plan.kind,asset:plan.asset,qty:plan.qty};
+    return;
+  }
   if(a?.kind==='card'){
     if(!deck.includes(a.card))throw Error('Carte inconnue.');
     if(p.card)throw Error('Une seule carte par jour.');
@@ -143,30 +186,22 @@ export function apply(p:Player,m:Market,a:Action,now=Date.now(),maxOrders=ORDERS
   if(!Number.isInteger(asset) || !companies[asset] || !Number.isSafeInteger(qty) || qty<1 || qty>10000 ||
     (side!=='buy' && side!=='sell')) throw Error('Ordre invalide.');
   if(count(p,m.day)>=maxOrders) throw Error('Plus d’ordres disponibles pour cette journée.');
-  const price=last(m.charts[asset]), total=price*qty;
-  const buy=side==='buy', owned=p.holdings[asset];
-  if(buy && total>p.cash) throw Error('Solde insuffisant.');
-  if(!buy && qty>owned) throw Error('Quantité indisponible.');
-  const profit=!buy && price*owned>p.costs[asset];
-  p.cash+=buy ? -total : total;
-  p.holdings[asset]+=buy ? qty : -qty;
-  p.costs[asset]=buy ? p.costs[asset]+total : Math.round(p.costs[asset]*(owned-qty)/owned);
-  p.trades.push({asset,side,qty,price,day:m.day});
-  const ok=[buy, p.holdings.filter(Boolean).length>=2, profit, count(p,m.day)>=2, !buy];
-  if(ok[m.day-1] && !p.quests.includes(m.day)) p.quests.push(m.day);
+  exchange(p,m,a.order,last(m.charts[asset]));
+  const buy=side==='buy';
   if(urgency(m) && m.deadline && now<m.deadline-ROUND+30000 && buy &&
     asset===m.news.asset && !p.rush.includes(m.day)) p.rush.push(m.day);
 }
 
-export function closeDay(g:Game, online=false, now=Date.now(), rng=Math.random) {
+export function closeDay(g:Game,online=false,now=Date.now()) {
   const {market:m,players}=g;
-  if(m.day>DAYS) return;
-  m.charts.forEach((series,i)=>{
-    const shock=(rng()*2-1)*volatility(m);
-    const drift=bias(m,i);
-    series.push(Math.max(1,Math.round(last(series)*(1+drift+shock))));
-  });
-  for(const p of players) {
+  if(m.day>DAYS)return;
+  const quotes=m.charts.map((_,i)=>quote(m,i));
+  (m.tape??=[]).push({day:m.day,news:{...m.news},event:m.event,regime:regimeOf(m),quotes});
+  const orders=players.map(p=>execute(p,m,quotes));
+  m.charts.forEach((series,i)=>series.push(quotes[i].close));
+  for(const [seat,p] of players.entries()) {
+    const execution=orders[seat];
+    const fees=p.trades.reduce((n,t)=>n+(t.day===m.day?(t.fee??0):0),0)+(execution?.kind==='short'?execution.fee:0);
     const marketGain=value(p,m)-last(p.values),asset=m.news.asset;
     const movement=change(m.charts[asset]);
     const hit=movement!==0 && p.guess===(movement>0?'up':'down');
@@ -175,7 +210,10 @@ export function closeDay(g:Game, online=false, now=Date.now(), rng=Math.random) 
     const earned=bonus + (p.quests.includes(m.day)?50:0) + (p.rush.includes(m.day)?30:0);
     const moves=p.holdings.map((qty,i)=>{
       const c=m.charts[i];
-      return qty*(last(c)-c[c.length-2]);
+      const delta=last(c)-c[c.length-2];
+      if(!execution?.filled||execution.asset!==i)return qty*delta;
+      const added=execution.kind==='short'?0:execution.kind==='dip'?execution.qty:-execution.qty;
+      return (qty-added)*delta+execution.gain;
     });
     // Apply once, after the common auction. Cards never move a market price.
     const cardGain=p.card==='guard'?Math.min(500,Math.max(0,-marketGain)):
@@ -184,7 +222,7 @@ export function closeDay(g:Game, online=false, now=Date.now(), rng=Math.random) 
     p.cash+=cardGain;
     const current=value(p,m);
     p.history??=[];
-    p.history.push({day:m.day,asset,change:movement,card:p.card,cardGain,difference:current-last(p.values),
+    p.history.push({day:m.day,execution,fees,asset,change:movement,card:p.card,cardGain,difference:current-last(p.values),
       moves,guess:p.guess,streak,bonus,earned});
     delete p.card;
     delete p.guess;
@@ -192,10 +230,8 @@ export function closeDay(g:Game, online=false, now=Date.now(), rng=Math.random) 
   }
   m.day++;
   if(m.day>DAYS) {m.deadline=0;return;}
-  const asset=(m.news.asset+1+Math.floor(rng()*(companies.length-1)))%companies.length;
-  m.news={asset,up:urgency(m)||rng()>.45};
-  const second=(asset+1+Math.floor(rng()*(companies.length-1)))%companies.length;
-  m.event=second*2+(rng()<.5?0:1);
+  const {news,event}=calendar(m.cycle??0,m.day);
+  m.news=news;m.event=event;
   m.deadline=(online || urgency(m)) ? now+ROUND : 0;
   for(const p of players) {
     if(m.day===2 && p.holdings.filter(Boolean).length>=2) p.quests.push(2);
