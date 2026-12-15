@@ -30,6 +30,17 @@ export function calendar(cycle:number,day:number){
   const regime=regimes[mod(cycle*2+day-1,regimes.length)];
   return {news:{asset,up},event,regime};
 }
+// Older saves have daily closing prices but no persisted bulletins.
+// Never infer old news from the direction of a stock.
+export function priceHistory(m:Market,asset:number){
+  const series=m.charts[asset];
+  const sessions=Math.min(m.day-1,series.length-1);
+  const start=series.length-sessions-1,opening=series[start];
+  const archived=Array.from({length:Math.max(0,sessions-(m.tape?.length??0))},(_,i)=>({
+    day:m.day-sessions+i,open:series[start+i],close:series[start+i+1]
+  })).reverse();
+  return {opening,archived};
+}
 export const complex=(m:Market)=>m.difficulty==='advanced'||(m.rank??0)>=3;
 export const regimeOf=(m:Market)=>calendar(m.cycle??0,m.day).regime;
 export const priceAt=(open:number,bp:number)=>Math.max(1,Math.round(open*(10000+bp)/10000));

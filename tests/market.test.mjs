@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {start,apply,count,DAYS,START,closeDay,value,last,fee,buyingPower,planLimit} from '../game/engine.ts';
-import {calendar,quote} from '../game/market.ts';
+import {calendar,priceHistory,quote} from '../game/market.ts';
 import {acquire,launch,careerMove,newCampaigns,newCareer,orderLimit,useSupply,openDay} from '../game/career.ts';
 import {closeSolo,soloGame} from '../game/circuit.ts';
 import {validProgress} from '../game/progress.ts';
@@ -143,6 +143,19 @@ test('Ancienne sauvegarde en cours et nouveaux circuits, du débutant au profil 
       assert.equal(value(p,game.market),last(p.values));
     }
   }
+});
+
+test('Le journal conserve les anciens cours sans inventer d’annonces',()=>{
+  const g=start(),m=g.market;
+  closeDay(g);closeDay(g);
+  const [opening,day1,day2]=m.charts[0].slice(-3);
+  delete m.tape;
+  const expected={opening,archived:[{day:2,open:day1,close:day2},{day:1,open:opening,close:day1}]};
+  assert.deepEqual(priceHistory(m,0),expected);
+  closeDay(g);
+  assert.deepEqual(priceHistory(m,0),expected);
+  assert.deepEqual(m.tape.map(d=>d.day),[3]);
+  assert.notEqual(opening,day2);
 });
 
 test('Une hausse de ventes inférieure au consensus renverse la réaction du marché avancé',()=>{

@@ -3,7 +3,7 @@ import {ArrowDownRight,ArrowUpRight,ChevronRight,Newspaper,Radio,ShieldCheck,Sli
 import {Badge,Graph} from './Art';
 import {useGuide} from './guide';
 import {companies,last,planLevel,planLimit,plans,supports,threshold,fee,type Market,type Plan,type News} from './engine';
-import {calendar,quote,regimeOf,type Difficulty,type Quote} from './market';
+import {calendar,priceHistory,quote,regimeOf,type Difficulty,type Quote} from './market';
 import type {BattleState as B} from './useBattle';
 
 type Props={b:B};
@@ -95,7 +95,8 @@ function Factor({label,points}:{label:string;points:number}){
 export function Company({b}:Props){
   const g=useGuide(),{L,t,money,percent}=g,m=b.market,i=b.id,c=g.companies[i],h=bulletin(m);
   const q=quote(m,i),view=outlook(g,q),past=m.tape??[];
-  const move=(q.open/m.charts[i][m.charts[i].length-1-past.length]-1)*100;
+  const {opening,archived}=priceHistory(m,i);
+  const move=(q.open/opening-1)*100;
   const echo=h.event===undefined?undefined:g.events[h.event];
   return <>
     <div className="trade-title"><Badge id={i}/><div><h3>{c.name}</h3><small>{c.sector}</small></div>
@@ -120,11 +121,19 @@ export function Company({b}:Props){
     </div>
     <button className="primary" onClick={()=>b.inspect(i)}>{t('Passer un ordre')} · {c.ticker}<ChevronRight/></button>
     <h3>{L('Journal des clôtures','Closing journal')}</h3>
-    {!past.length&&<small>{L('La première clôture affichera ici la réaction du titre.','The first close will show this stock’s response here.')}</small>}
+    {!past.length&&!archived.length&&<small>{L('La première clôture affichera ici la réaction du titre.','The first close will show this stock’s response here.')}</small>}
     {[...past].reverse().map(day=>{
       const old=day.quotes[i],delta=(old.close/old.open-1)*100;
       return <div key={day.day} className="wire-history">
         <b>{t('J')}{day.day}</b><span>{story(g,day,old,i)}{old.earnings&&<small>{sales(g,old)}</small>}<small>{money(old.open)} → {money(old.reaction)} → {money(old.close)}</small></span>
+        <strong className={tone(delta)}>{percent(delta,1)}</strong>
+      </div>;
+    })}
+    {archived.map(day=>{
+      const delta=(day.close/day.open-1)*100;
+      return <div key={day.day} className="wire-history">
+        <b>{t('J')}{day.day}</b><span>{L('Cours archivé avant la mise à jour','Prices saved before the update')}
+          <small>{money(day.open)} → {money(day.close)}</small></span>
         <strong className={tone(delta)}>{percent(delta,1)}</strong>
       </div>;
     })}
