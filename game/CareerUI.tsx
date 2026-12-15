@@ -1,10 +1,11 @@
+import {Computer} from './Computer';
 import {WireTip} from './ExchangeUI';
 import {Print,Store} from './Shop';
 import {useState} from 'react';
 import {Flower2,ArrowRight,ArrowUpDown,Building2,Check,ChevronRight,Coins,Crown,Flame,
-  Hourglass,KeyRound,Layers,Lock,Maximize,Medal,NotebookPen,Orbit,
+  Hourglass,KeyRound,Layers,Lock,Maximize,Medal,Monitor,NotebookPen,Orbit,
   ShoppingBag,Sparkles,TrendingUp,Wallet,Star,Shield,Target,Landmark,ChartNoAxesCombined} from 'lucide-react';
-import {areas,themes,extras,strength,supplies,bonusHand,contracts,floors,milestones,objective,condition,reserve,rent,shop,towerPrice,triggerPrice,
+import {canActivate,canUpgrade,pcTier,skillCharges,triggerSteps,areas,themes,extras,strength,supplies,bonusHand,contracts,floors,milestones,objective,condition,reserve,rent,shop,towerPrice,triggerPrice,
   type Extra,type Contract,type Power,type Effect} from './career';
 import {CardIcon} from './Sprites';
 import {companies,value,deck,available,type Card} from './engine';
@@ -68,6 +69,7 @@ export function CareerHome({b}:Props){
       <div className="estate-nav">
         <button data-step="lift" onClick={()=>b.show('tower')}><Building2/>{L('Ascenseur','Elevator')}</button>
         <button data-step="shop" onClick={()=>b.show('store')}><ShoppingBag/>{L('Boutique','Shop')}</button>
+        <button className="pc-link" data-ready={canUpgrade(c,pcTier(c)+1)} onClick={()=>b.show('computer')}><Monitor/>PC {pcTier(c)}/6</button>
         <button onClick={()=>b.show('ledger')}><ChartNoAxesCombined/>{L('Bilan','History')}</button>
       </div>
       <div className="brief panel">
@@ -98,7 +100,7 @@ export function CareerHUD({b}:Props){
     <div className="tug"><i style={{width:Math.min(100,100*total/r.target)+'%'}}/></div>
     <div className="match-info">
       <button onClick={()=>b.show('orders')}><Coins size={16}/>{t('Dispo')} <b>{money(b.me.cash)}</b></button>
-      <button onClick={()=>b.show('runInfo')}><Sparkles size={16}/>{!r.skillDay?campaign.skill:L('Talents','Talents')}{r.auto?' · AUTO':''} · {r.picks.length} <ChevronRight size={14}/></button>
+      <button onClick={()=>b.show('runInfo')}><Sparkles size={16}/>{canActivate(b.career)?campaign.skill:L('Talents','Talents')}{r.auto?' · AUTO':''} · {r.picks.length} <ChevronRight size={14}/></button>
     </div>
   </div>;
 }
@@ -150,9 +152,9 @@ export function ActiveContract({b}:Props){
   return <>
     <div className="callout"><Target/><div><b>{jobs[r.contract]} · {money(r.target)}</b>
       <p>{constraints[r.contract]} {r.contract==='blend'&&Math.min(3,r.progress)+' / 3'} {r.contract!=='calm'&&condition(r)&&'✓'}</p></div></div>
-    <div className="skill-block"><b>{campaign.skill} · {L('1 fois par contrat','Once per contract')}</b>
+    <div className="skill-block"><b>{campaign.skill} · {pcTier(b.career)>=6?L('Charges','Charges')+' '+skillCharges(b.career)+'/2':L('1 fois par contrat','Once per contract')}</b>
       <p>{campaign.effect}</p>
-      <button className="secondary" disabled={!!r.skillDay} onClick={b.skill}><Sparkles size={18}/>{r.skillDay?L('Utilisé au jour ','Used on day ')+r.skillDay:L('Activer maintenant','Activate now')}</button>
+      <button className="secondary" disabled={!canActivate(b.career)} onClick={b.skill}><Sparkles size={18}/>{!canActivate(b.career)?L('Utilisé au jour ','Used on day ')+r.skillDay:L('Activer maintenant','Activate now')}</button>
       <small>{campaign.passive}</small>
     </div>
     {r.auto&&<button className="secondary" onClick={()=>b.inspect(r.auto!.asset)}>AUTO · {companies[r.auto.asset].ticker} · {money(triggerPrice(r.market,r.auto))}<ChevronRight/></button>}
@@ -234,7 +236,7 @@ function Settlement({b}:Props){
     <button className="text" onClick={()=>b.show('store')}><ShoppingBag size={19}/>{L('Boutique','Shop')}</button>
   </>;
 }
-export const careerPanels={contracts:Contracts,store:Store,tower:Tower,ledger:Ledger,settlement:Settlement,runInfo:ActiveContract};
+export const careerPanels={computer:Computer,contracts:Contracts,store:Store,tower:Tower,ledger:Ledger,settlement:Settlement,runInfo:ActiveContract};
 
 
 export function CareerTrade({b,buy,qty}:{b:B;buy:boolean;qty:number}){
@@ -242,6 +244,8 @@ export function CareerTrade({b,buy,qty}:{b:B;buy:boolean;qty:number}){
   const [step,pick]=useState(-3);
   const r=b.trip!,m=r.market,id=b.id,p=b.me;
   const order={asset:id,qty,side:buy?'buy' as const:'sell' as const,percent:buy?-Math.abs(step):step};
+  const steps=triggerSteps(b.career);
+  const thresholds=[...steps.map(n=>-n).reverse(),...(buy?[]:steps)];
   const price=triggerPrice(m,order);
   const allowed=buy?p.cash>=qty*price:p.holdings[id]>=qty;
   return <>
@@ -249,7 +253,7 @@ export function CareerTrade({b,buy,qty}:{b:B;buy:boolean;qty:number}){
     {b.level>=2&&m.day<5&&<details className="conditional" open={r.auto?.asset===id}>
       <summary>{L('Ordre automatique','Conditional order')} {r.auto?'· '+companies[r.auto.asset].ticker:''}</summary>
       <p>{L('Un ordre en plus à la clôture, si le seuil est franchi et le solde ou les titres suffisent. Expire ce soir.','One extra order at the close if the threshold is met and cash or shares are available. Expires today.')}</p>
-      <div>{(buy?[-9,-6,-3]:[-9,-6,-3,3,6,9]).map(n=><button key={n} aria-pressed={order.percent===n} onClick={()=>pick(n)}>{n>0?'+':''}{n}%</button>)}</div>
+      <div style={{gridTemplateColumns:'repeat('+steps.length+',1fr)'}}>{thresholds.map(n=><button key={n} aria-pressed={order.percent===n} onClick={()=>pick(n)}>{n>0?'+':''}{n}%</button>)}</div>
       <button className="secondary" disabled={!allowed} onClick={()=>b.automate(order)}>{r.auto?L('Remplacer','Replace'):L('Programmer','Schedule')} · {qty} {companies[id].ticker} {order.percent<0?'≤':'≥'} {money(price)}</button>
       {r.auto&&<button className="text warn" onClick={()=>b.automate()}>{L('Annuler l’ordre automatique','Cancel conditional order')}</button>}
     </details>}

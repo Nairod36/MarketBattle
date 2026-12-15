@@ -1,3 +1,5 @@
+import {panelMatrix} from './furniture';
+import {pcTier} from './career';
 import {useLocale} from './Language';
 import {useEffect,useRef,useState} from 'react';
 import {Heart} from 'lucide-react';
@@ -13,6 +15,11 @@ const STEP=1000/24;
 export function DeskActors({b,expanded}:{b:BattleState;expanded:boolean}){
   const {t,lang}=useLocale();
   const {look}=b;
+  const [sx,,,sy,x,y]=panelMatrix(pcTier(b.career));
+  const hit=b.inCareer?{
+    left:(x+460*sx)*100/W+'%',top:(y+395*sy)*100/H+'%',
+    width:532*sx*100/W+'%',height:246*sy*100/H+'%',
+  }:undefined;
   const theme=b.inCareer?b.career.theme:undefined,floor=b.inCareer?b.career.floor:1;
   const canvas=useRef<HTMLCanvasElement>(null);
   const keys=useRef<HTMLButtonElement>(null),book=useRef<HTMLButtonElement>(null);
@@ -40,7 +47,12 @@ export function DeskActors({b,expanded}:{b:BattleState;expanded:boolean}){
       if(!reduce && previous)life.tick(Math.min((at-previous)/1000,.15));
       previous=at;
       const q=catPose(life);
-      drawDesk(context!,sheet,pose(life),q,look,theme,floor);
+      const trader=pose(life);
+      if(theme){
+        trader.cursorX=x+sx*trader.cursorX;
+        trader.cursorY=y+sy*trader.cursorY;
+      }
+      drawDesk(context!,sheet,trader,q,look,theme,floor);
       if(q.pettable!==lastPettable){
         lastPettable=q.pettable;
         allowPet(q.pettable);
@@ -91,7 +103,7 @@ export function DeskActors({b,expanded}:{b:BattleState;expanded:boolean}){
       preference.removeEventListener('change',resume);
       sheet.onload=null;sheet.onerror=null;
     };
-  },[active,desk,quiet,look,theme,floor]);
+  },[active,desk,quiet,look,theme,floor,x,y,sx,sy]);
   function cue(action:Activity){
     if(!quiet && !window.matchMedia('(prefers-reduced-motion: reduce)').matches){
       desk.cue(action);
@@ -101,7 +113,7 @@ export function DeskActors({b,expanded}:{b:BattleState;expanded:boolean}){
   return <>
     <canvas className="actors" data-wear={look.wear} data-cat={look.cat} data-prop={look.prop} ref={canvas} width={W/SCALE} height={Math.round(H/SCALE)} aria-hidden="true"/>
     {!failure && <>
-      <button className="monitor-hit" data-step="monitor" aria-label={lang==='en'?'Show the next stock on the monitor':'Afficher le titre suivant à l’écran'} onClick={b.scan}/>
+      <button className="monitor-hit" style={hit} data-step="monitor" aria-label={lang==='en'?'Show the next stock on the monitor':'Afficher le titre suivant à l’écran'} onClick={b.scan}/>
       {(b.inCareer||b.mode==='solo')&&<button className="wardrobe-hit" aria-label={lang==='en'?'Customize the trader':'Personnaliser le personnage'} onClick={()=>b.show(b.inCareer?'store':'wardrobe')}/>}
       <button className="desk-hit" ref={keys} aria-label={t('Taper au clavier')} onClick={()=>cue('type')}/>
       <button className="desk-hit" ref={mouse} aria-label={t('Utiliser la souris')} onClick={()=>cue('mouse')}/>

@@ -15,7 +15,7 @@ import {Pixel} from './Art';
 type Props={b:BattleState};
 const skyline=[[538,270],[601,90],[584,140],[803,277],[520,301],[1447,180],[1519,74],[1293,324],[1197,310],[1425,360],[995,367],[756,195]];
 // The screen, windows and headset are registered against the native 1672 × 941 plate.
-function City({b}:Props){
+function City({b,tier}:Props & {tier?:number}){
   return <svg className="city" viewBox="0 0 1672 941" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     {!b.inCareer&&<><g className="shuttle">
       <path fill="#432857" d="M-42 0h22v-6h10v-7H4v5h17v4h14v6H21v6h-46V4h-17z"/>
@@ -25,12 +25,12 @@ function City({b}:Props){
     </g>
     {skyline.map(([x,y],i)=><rect key={i} x={x} y={y} width={i%2?7:11} height={i%3?10:5} fill={i%2?'#fff3a3':'#82fffd'} className="window-light" style={{animationDelay:-i*.71+'s'}}/>)}
     </>}
-    <Monitor b={b}/>
+    <Monitor b={b} tier={tier}/>
   </svg>
 }
 
-export function Equipment({b}:{b:BattleState}){
-  return <>{b.inCareer&&<Workstation b={b}/>}<City b={b}/></>;
+export function Equipment({b,tier}:Props & {tier?:number}){
+  return <>{b.inCareer&&<Workstation b={b} tier={tier}/>}<City b={b} tier={tier}/></>;
 }
 
 export function Studio({b,expanded=false}:Props & {expanded?:boolean}){

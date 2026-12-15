@@ -1,3 +1,5 @@
+import {panelMatrix} from './furniture';
+import {movingAverage,pcTier} from './career';
 import {useId} from 'react';
 import {ChevronRight} from 'lucide-react';
 import {companies,change,last} from './engine';
@@ -6,7 +8,7 @@ import type {BattleState as B} from './useBattle';
 
 // Follow all four corners of the inset glass. The ticker and the chart
 // share the same surface in the shop, the live room and the expanded view.
-export function Monitor({b}:{b:B}){
+export function Monitor({b,tier=b.inCareer?pcTier(b.career):0}:{b:B;tier?:number}){
   const {money,L}=useGuide(),id='glass'+useId().replace(/[^a-z0-9_-]/gi,'');
   const {market,signal}=b,i=b.focus??market.news.asset,series=market.charts[i];
   const [base,glow,up,down]={
@@ -26,7 +28,8 @@ export function Monitor({b}:{b:B}){
     up:'▲',down:'▼',notes:'✓',shop:'★',win:'▲',loss:'▼',scan:money(last(series))
   }[signal.kind]:money(last(series));
   const ink=signal&&signal.kind!=='scan'?(['sell','loss','down'].includes(signal.kind)?down:up):color;
-  return <g>
+  const average=tier>=3?movingAverage(series):[];
+  return <g transform={tier?'matrix('+panelMatrix(tier).join(' ')+')':undefined}>
     <defs>
       <clipPath id={id}><path d={outline}/></clipPath>
       <linearGradient id={id+'bg'} x2="0.3" y2="1">
@@ -39,7 +42,7 @@ export function Monitor({b}:{b:B}){
         {Array.from({length:9},(_,k)=><path key={k} d={'M'+p((k+1)/10,0)+'L'+p((k+1)/10,.75)}/>)}
         {[.15,.30,.45,.60].map(v=><path key={v} d={'M'+p(0,v)+'L'+p(1,v)}/>)}
       </g>
-      <g key={market.day+'-'+i} className="draw-candles">
+      <g key={market.day+'-'+i+'-'+tier} className="draw-candles">
         <path d={'M'+p(0,dy)+'L'+p(1,dy)} stroke={color} strokeWidth="3" strokeDasharray="8 9" opacity=".6"/>
         {series.slice(1).map((n,k)=>{
           const u=.055+.87*k/Math.max(1,series.length-2),a=y(series[k]),v=y(n);
@@ -49,6 +52,8 @@ export function Monitor({b}:{b:B}){
             <path strokeWidth={Math.min(18,270/series.length)} d={'M'+p(u,a)+'L'+p(u,v)}/>
           </g>
         })}
+        {average.length>1&&<polyline fill="none" stroke="#ffe1a1" strokeWidth="4" strokeLinejoin="round"
+          points={average.map((n,k)=>p(.055+.87*(k+3)/(series.length-2),y(n))).join(' ')}/>}
         <circle cx={point(.979,dy)[0]} cy={point(.979,dy)[1]} r="6" fill={color} className="trade-dot"/>
       </g>
       <path d={'M'+p(0,.735)+'L'+p(1,.735)+'V665H420Z'} fill={base} stroke={glow} strokeWidth="4"/>

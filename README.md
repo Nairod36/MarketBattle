@@ -30,17 +30,30 @@ Après extraction, ouvre **Jouer.html** dans un navigateur récent. Garde le dos
 
 Dans **Carrière**, touche **Londres 90**, **Cyberpunk** ou **Sakura**. Le changement de campagne conserve les contrats et les inventaires dans ce navigateur. Les urgences restent en temps réel. Les ordres, les cartes et les pouvoirs de carrière ne modifient jamais le duel.
 
-| Campagne | Spécialité | Pouvoir utilisable une fois par contrat | Condition du contrat spécial |
+| Campagne | Spécialité | Pouvoir de campagne | Condition du contrat spécial |
 | --- | --- | --- | --- |
 | Londres 90 · Tour Horizon | Avec 25 % en espèces, la moitié des pertes du jour est couverte dans la limite de 2 $. | Garantie couvre jusqu’à 5 $ ce jour-là, même sans réserve. | Détenir des titres et garder au moins 25 % du capital de la veille en espèces pendant trois clôtures. |
 | Cyberpunk · Tour Néon | Un ordre manuel sur le bon pronostic rapporte 1,50 $. Chaque urgence rapporte 2 $. | Overclock ajoute trois ordres ce jour-là. | Réussir trois pronostics. |
 | Sakura · Résidence Sakura | À partir de deux clôtures, chaque titre conservé rapporte 0,75 $ par jour, dans la limite de deux titres. | Floraison rapporte 1,50 $ par jour de détention de la plus ancienne position ouverte, jusqu’à 6 $. | Garder un titre pendant trois clôtures consécutives. |
 
-Commence avec 40 $ fictifs et signe un contrat de cinq jours. Choisis un talent parmi trois au début des jours 2 et 4. Les talents disparaissent au terme du contrat. Les gains et pertes sont reportés sur le suivant, avec une réserve minimale de 20 $. La prime exige d’atteindre la cible et les conditions du contrat.
+Commence avec 40 $ fictifs et signe un contrat de cinq jours. Choisis un talent au début des jours 2 et 4. Les talents disparaissent au terme du contrat. Les gains et pertes sont reportés sur le suivant, avec une réserve minimale de 20 $. La prime exige d’atteindre la cible et les conditions du contrat.
 
 Le **Bilan** montre les 30 derniers contrats. La **Boutique** propose des tenues, pelages, objets de bureau, cartes et bonus. Les achats se font entre les contrats. Chaque tranche de 25 XP de contrat rapporte un point, avec deux points supplémentaires en cas de victoire. La boutique affiche un gros plan et une vue du bureau avant achat, y compris pour les objets verrouillés. Chaque achat et chaque équipement restent propres à la campagne choisie. Les anciennes sauvegardes conservent leurs achats. En partie rapide, touche le personnage pour ouvrir le vestiaire indépendant. Chaque trophée du circuit y débloque une tenue à équiper sans achat. Le Duel utilise uniquement l’apparence de départ.
 
 L’**Ascenseur** permet de revisiter les pièces débloquées aux seuils de 0, 150, 800, 1 500, 2 300 et 3 300 XP. Le deuxième palier ouvre les ordres automatiques à la clôture. Le troisième affiche la pression à l’ouverture. Le quatrième ajoute les achats sur repli et les stops de vente. Le cinquième ajoute un ordre quotidien et la prise de gains automatique. Le sixième donne accès à la vente à découvert. Au dernier palier, réunis 200 $ pour acheter le bâtiment pour 180 $, conserver 20 $ et toucher 6 $ de loyers par contrat avec au moins un ordre.
+
+### Améliorer son ordinateur
+
+Ouvre **Carrière → PC** ou **Boutique → Bureau → Améliorer mon PC**. Touche un numéro pour voir la machine sur le bureau. Le rang correspondant débloque chaque achat. Installe les modèles dans l’ordre entre deux contrats en gardant 20 $ de réserve. Les bonus se cumulent dans cette campagne, même si tu redescends dans une autre pièce. Les sauvegardes antérieures commencent avec le PC 1 et conservent leurs rangs, achats et contrats.
+
+| PC | Prix fictif | Nouveauté |
+| --- | --- | --- |
+| 1 · PC de récup’ | Inclus | Touche le moniteur pour changer de titre. |
+| 2 · Écran plat | 5 $ | Seuils de 1 % et 2 % pour les ordres automatiques. |
+| 3 · Station compacte | 9 $ et 3 pts | La courbe dorée suit la moyenne des cinq derniers cours. |
+| 4 · Station de calcul | 15 $ et 6 pts | Quatre talents proposés au lieu de trois à chaque tirage. |
+| 5 · Station panoramique | 24 $ et 10 pts | Un ordre manuel supplémentaire par jour. |
+| 6 · Station sur mesure | 36 $ et 15 pts | Deux activations du pouvoir par contrat, sur deux jours différents. |
 
 ## Le bureau animé
 

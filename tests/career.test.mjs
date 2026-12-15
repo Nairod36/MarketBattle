@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {newCareer,newCampaigns,launch,careerMove,activate,orderLimit,openDay,rank,visitFloor,acquire,
+import {canActivate,skillCharges,triggerSteps,movingAverage,computers,pcTier,upgradeComputer,newCareer,newCampaigns,launch,careerMove,activate,orderLimit,openDay,rank,visitFloor,acquire,
   buyTower,playBonus,setTrigger,strength,condition,milestones,shop,rent,towerPrice,reserve,themes} from '../game/career.ts';
 import {value,last,xp} from '../game/engine.ts';
 import {DeskLife,pose} from '../game/ambience.ts';
@@ -18,6 +18,88 @@ const run=c=>{
   }
   return c;
 };
+
+test('PC · achat séquentiel par campagne, réserve, reprise et étage indépendant',()=>{
+  const saves=newCampaigns(),old={...saves.london,rep:3400,bank:30000,points:50,owner:true,floor:6};
+  delete old.pc;
+  assert.equal(pcTier(old),1);
+  assert.equal(upgradeComputer(saves.london,2),saves.london);
+  const poor={...old,bank:reserve+computers[1].cash-1};
+  assert.equal(upgradeComputer(poor,2),poor);
+  const playing=launch(old,'calm');
+  assert.equal(upgradeComputer(playing,2),playing);
+  let c=old;
+  for(let n=2;n<=6;n++){
+    assert.equal(upgradeComputer(c,n+1),c);
+    const before=c;
+    if(n>2){
+      const noPoints={...c,points:0};
+      assert.equal(upgradeComputer(noPoints,n),noPoints);
+    }
+    c=upgradeComputer(c,n);
+    assert.equal(c.bank,before.bank-computers[n-1].cash);
+    assert.equal(c.points,before.points-computers[n-1].points);
+    assert.equal(pcTier(c),n);
+    assert.equal(upgradeComputer(c,n),c);
+    assert.equal(pcTier(visitFloor(c,1)),n);
+    assert.equal(c.rep,old.rep);
+    assert.equal(c.owner,true);
+  }
+  assert.equal(pcTier(run(launch(c,'calm'))),6);
+  assert.equal(pcTier(saves.cyber),1);
+  assert.equal(pcTier(saves.sakura),1);
+});
+
+test('PC · seuils fins, moyenne mobile, tirages et limite des ordres',()=>{
+  const base={...newCareer(),rep:3300,bank:30000,points:30};
+  const trigger={asset:0,qty:1,side:'buy',percent:-1};
+  const before=launch(base,'calm');
+  assert.equal(setTrigger(before,trigger),before);
+  let c=launch(upgradeComputer(base,2),'calm');
+  assert.deepEqual(triggerSteps(c),[1,2,3,6,9]);
+  assert.deepEqual(setTrigger(c,trigger).trip.auto,trigger);
+  assert.equal(setTrigger(c,{...trigger,percent:1}),c);
+  assert.equal(setTrigger(c,{...trigger,percent:-4}),c);
+  assert.deepEqual(movingAverage([10,20,30,40]),[]);
+  assert.deepEqual(movingAverage([10,20,30,40,50,60,70]),[30,40,50]);
+  assert.equal(move(c).trip.offers.length,3);
+  c=launch({...base,pc:4},'calm');
+  assert.equal(orderLimit(c),4);
+  const first=move(c),third=move(advance(move(advance(first))));
+  for(const r of [first,third]){
+    assert.equal(new Set(r.trip.offers).size,4);
+    assert.ok(r.trip.offers.every(id=>!r.trip.picks.includes(id)));
+  }
+  c=launch({...base,pc:5},'calm');
+  assert.equal(orderLimit(c),5);
+  for(let i=0;i<5;i++)c=move(c,trade());
+  assert.throws(()=>move(c,trade()),/ordres/);
+});
+
+test('PC · la deuxième activation demande un autre jour et se renouvelle au contrat suivant',()=>{
+  for(const theme of themes){
+    const base={...newCareer(theme),rep:3300,pc:6};
+    const once=advance(move(activate(launch({...base,pc:5},'calm'))));
+    assert.equal(activate(once),once);
+    let c=launch(base,'calm');
+    assert.equal(skillCharges(c),2);
+    c=activate(c);
+    assert.equal(activate(c),c);
+    c=move(c);
+    assert.equal(canActivate(c),false);
+    c=advance(JSON.parse(JSON.stringify(c)));
+    assert.equal(skillCharges(c),1);
+    assert.equal(canActivate(c),true);
+    c=activate(c);
+    if(theme==='cyber')assert.equal(orderLimit(c),8);
+    c=advance(move(c));
+    assert.deepEqual(c.trip.effects.map(e=>e.skill),[true,true]);
+    assert.equal(skillCharges(c),0);
+    assert.equal(activate(c),c);
+    for(let i=0;i<3;i++)c=move(c.trip.review?advance(c):c);
+    assert.equal(skillCharges(launch(c,'calm')),2);
+  }
+});
 
 test('Trois campagnes indépendantes, achats, ordres et tirages enregistrés séparément',()=>{
   const games=newCampaigns();

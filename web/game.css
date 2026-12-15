@@ -798,7 +798,10 @@ p{line-height:1.55;color:#c2c2da}
 .level-track em{background:var(--tone);display:block;height:100%;transition:width .4s}
 .rank-medal{width:38px;height:44px;display:grid;place-items:center;clip-path:polygon(50% 0,100% 21%,100% 76%,50% 100%,0 76%,0 21%);background:linear-gradient(40deg,var(--tone) 70%,#fff);color:#151326;font:700 1.29rem Space}
 .estate-menu,.brief,.select-list,.lift,.skill-block,.item-detail,.bonus-log{display:grid;gap:12px;align-content:start}
-.estate-nav button{min-height:82px;flex-direction:column}
+.estate-nav{grid-template-columns:1.14fr 1fr 1fr .86fr}
+.estate-nav button{min-height:82px;flex-direction:column;font-size:clamp(.78rem,3.7vw,.94rem)}
+.estate-nav .pc-link{position:relative}
+.pc-link[data-ready=true]::after{content:"";position:absolute;top:14%;right:13%;height:8px;width:8px;background:var(--mint);border-radius:50%}
 .estate-nav svg,.estate-tip svg,.campaign-color,.career-score button>svg,.move-in>svg,.lift button>svg,.select-list button>svg{color:var(--tone)}
 .brief{padding:21px;gap:16px}
 .brief-top{justify-content:flex-start;gap:11px}
@@ -857,7 +860,7 @@ p{line-height:1.55;color:#c2c2da}
 .bonus-log b{color:var(--mint)}
 .conditional summary{cursor:pointer;font-weight:bold;color:var(--tone)}
 .conditional p{font-size:.88rem;margin:12px 0}
-.conditional>div{display:flex;gap:4px;margin-bottom:10px}
+.conditional>div{display:grid;gap:4px;margin-bottom:10px}
 .conditional>div button{font-size:.79rem;min-height:42px;flex:1;border-radius:9px;background:#363349}
 .conditional>div [aria-pressed=true]{color:#111225;background:var(--tone)}
 .conditional>.text,.conditional>.secondary{width:100%;font-size:.9rem}
@@ -865,7 +868,7 @@ p{line-height:1.55;color:#c2c2da}
 @media(max-width:900px){
  .estate{max-width:630px;grid-template-columns:1fr;gap:10px;margin-top:10px}
  .modes button{min-width:72px}
- .estate-nav button{min-height:62px;font-size:.91rem;gap:5px}
+ .estate-nav button{min-height:62px;gap:5px}
  .estate-nav svg{width:20px}
  .estate-menu{gap:10px}
  .brief{padding:15px;gap:10px}
@@ -928,7 +931,6 @@ p{line-height:1.55;color:#c2c2da}
 .work-plane .actors,.desk-plate{object-fit:fill}
 .desk-plate{image-rendering:pixelated}
 .work-plane .wardrobe-hit{left:7%;top:28%;width:22%;height:40%}
-.work-plane .monitor-hit{left:31%;top:40%;width:30%;height:30%}
 .work-plane .desk-hit:disabled{pointer-events:none}
 .in-career .scene .visitor{width:38%;right:-3%;bottom:4%}
 .in-career .broadcast{right:24%;top:21%}
@@ -954,6 +956,26 @@ p{line-height:1.55;color:#c2c2da}
 .fitting,.card-stage{width:100%;aspect-ratio:2/1;position:relative;border-radius:14px;isolation:isolate;overflow:hidden;background:#100f1d}
 .fitting-world{width:100%;aspect-ratio:1672/941;position:absolute;bottom:0;left:0;pointer-events:none}
 .fitting-world.full{height:100%}
+.shop-pc{border-block:1px solid var(--line);min-height:45px;font-weight:700;color:var(--tone);font-size:.93rem}
+.shop-pc span{margin-left:auto;color:var(--text)}
+.sheet:has(.pc-view){gap:13px}
+.sheet:has(.pc-view) .shop-account{gap:10px;flex-wrap:wrap}
+.pc-view{aspect-ratio:1.58}
+.pc-view .fitting-world{width:205%;left:50%;top:50%;bottom:auto;transform:translate(-34.5%,-64.4%)}
+.pc-view .pc-tools{image-rendering:pixelated}
+.pc-view .draw-candles{animation:power-on .23s ease-out}
+.pc-view>span{position:absolute;top:8px;left:9px;display:flex;align-items:center;gap:4px;border-radius:6px;padding:4px 7px;background:#100f1de6;font-size:.75rem;font-weight:700}
+.pc-models{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+.pc-models button{background:#242437;border:1px solid #424258;border-radius:10px;min-height:46px;gap:3px;font:700 1rem Space}
+.pc-models svg{width:13px;color:var(--tone)}
+.pc-models button[aria-pressed=true]{color:#121221;background:var(--tone);border-color:var(--tone)}
+.pc-models button[aria-pressed=true] svg{color:inherit}
+.pc-info{display:grid;gap:6px}
+.pc-info small{font-weight:700;color:var(--tone)}
+.pc-info p{line-height:1.35;min-height:2.7em;font-size:.94rem}
+.ma-label{margin-top:-8px;font-size:.86rem;display:flex;gap:8px;align-items:center;color:#ffe1a1}
+.ma-label:before{content:"";width:16px;height:2px;background:currentColor}
+.ma-label b{margin-left:auto;white-space:nowrap}
 .fitting-world.detail-wear{width:149%}
 .fitting-world.circuit.detail-wear{width:119%}
 .fitting-world.detail-prop{width:326%;left:58%;top:50%;bottom:auto;transform:translate(-64.6%,-77%)}

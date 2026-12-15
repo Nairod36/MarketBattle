@@ -411,13 +411,17 @@ function cat(pen:Pen,q:CatPose,coat:string){
   c.restore();
 }
 
-export function actors(c:Ctx,heads:CanvasImageSource,p:TraderPose,q:CatPose,look:SceneLook,theme?:Theme,floor=1){
+export function peripherals(c:Ctx,p:TraderPose,theme?:Theme,floor=1){
   const lamp=theme&&lighting(theme,floor);
   const pen=paint(c,lamp?{[mint]:lamp.key,'#7762aa':lamp.metal[1],'#4f4373':lamp.hide,
     '#bda6d2':lamp.metal[2],'#937fb9':lamp.metal[1],'#62d5c9':lamp.glaze}:undefined);
-  if(theme)ornament(c,look.prop,theme,floor,p.time);
   mouse(pen,p);
   notebook(pen,p);
+}
+export function actors(c:Ctx,heads:CanvasImageSource,p:TraderPose,q:CatPose,look:SceneLook,theme?:Theme,floor=1){
+  const lamp=theme&&lighting(theme,floor);
+  if(theme)ornament(c,look.prop,theme,floor,p.time);
+  peripherals(c,p,theme,floor);
   const coat=suits[look.wear]??suits.basic,fur=cats[look.cat];
   trader(paint(c,{[mid]:coat[0],[dark]:coat[1],[light]:coat[2],[rim]:lamp?.rim??coat[3],
     '#b96594':coat[2],[mint]:coat[3]}),p,heads,look.wear);

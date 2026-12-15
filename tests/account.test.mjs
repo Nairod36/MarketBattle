@@ -4,7 +4,7 @@ import {randomBytes} from 'node:crypto';
 import {Readable} from 'node:stream';
 import {createStore} from '../local/db.mjs';
 import {soloGame} from '../game/circuit.ts';
-import {newCampaigns,acquire,launch,careerMove} from '../game/career.ts';
+import {newCampaigns,upgradeComputer,acquire,launch,careerMove} from '../game/career.ts';
 import {validProgress} from '../game/progress.ts';
 
 function play(){
@@ -37,6 +37,7 @@ test('Compte · reprise sur un second appareil, conflits, session et séparation
   assert.equal((await request({...register,name:'TEST_a'})).status,409);
   const signIn={...credentials,op:'login'};
   assert.equal((await request({...signIn,password:credentials.password+'x'})).status,401);
+  progress.save.campaigns.cyber=upgradeComputer({...progress.save.campaigns.cyber,rep:150},2);
   progress.save.campaigns.sakura=careerMove(launch(acquire(progress.save.campaigns.sakura,'coffee'),'blend'),{kind:'end'});
   const save={op:'save',id,version,progress};
   assert.equal((await request(save)).status,401);
@@ -44,6 +45,8 @@ test('Compte · reprise sur un second appareil, conflits, session et séparation
   assert.equal(result.data.version,2);
   assert.equal((await request(save,first.cookie)).data.version,2);
   const second=await request(signIn);
+  assert.equal(second.data.progress.save.campaigns.cyber.pc,2);
+  assert.equal(second.data.progress.save.campaigns.sakura.pc,1);
   assert.equal(second.data.progress.save.campaigns.sakura.look.prop,'coffee');
   const wire=JSON.parse(JSON.stringify(progress));
   assert.deepEqual(second.data.progress,wire);
@@ -59,6 +62,11 @@ test('Compte · reprise sur un second appareil, conflits, session et séparation
 });
 test('Compte · refus des inventaires incohérents et des sauvegardes incomplètes',()=>{
   const p=play();
+  const london=p.save.campaigns.london;
+  for(const invalid of [0,-1,2,7,1.5,'1',null]){
+    london.pc=invalid;assert.equal(validProgress(p),false);
+  }
+  delete london.pc;assert.equal(validProgress(p),true);
   p.save.soloWear='ember';assert.equal(validProgress(p),false);
   p.save.soloWear='basic';p.save.campaigns.london.look.prop='coffee';assert.equal(validProgress(p),false);
   p.save.campaigns.london.look.prop='bare';p.save.campaigns.london.theme='sakura';assert.equal(validProgress(p),false);

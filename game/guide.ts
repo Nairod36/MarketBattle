@@ -30,11 +30,11 @@ export function useGuide(theme:Theme='london'){
   ];
   const features=[
     L('PC de récup’ · 3 ordres','Salvaged PC · 3 orders'),
-    L('Écran plat · Ordre automatique','Flat screen · Conditional order'),
-    L('Double écran · Pression à l’ouverture','Dual screens · Opening pressure'),
-    L('Achat sur repli · Stop de vente','Buy the dip · Stop loss'),
-    L('Prise de gains · 4ᵉ ordre','Take profit · Fourth order'),
-    L('Vente à découvert · Achat de la tour','Short sale · Buy the tower'),
+    L('Ordre automatique · PC 2','Conditional order · PC 2'),
+    L('Pression à l’ouverture · PC 3','Opening pressure · PC 3'),
+    L('Achat sur repli · Stop de vente · PC 4','Buy the dip · Stop loss · PC 4'),
+    L('Prise de gains · 4ᵉ ordre · PC 5','Take profit · Fourth order · PC 5'),
+    L('Vente à découvert · Achat de la tour · PC 6','Short sale · Buy the tower · PC 6'),
   ];
   const jobs:Record<Contract,string>={
     calm:L('Premier cap','Steady climb'),blend:campaign.job,dash:L('Contre la montre','Beat the clock'),

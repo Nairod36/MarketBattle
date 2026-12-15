@@ -1,4 +1,4 @@
-import {themes,shop,supplies,type Career,type Theme} from './career.ts';
+import {themes,shop,supplies,rank,type Career,type Theme} from './career.ts';
 import {plans,type Game} from './engine.ts';
 import type {Solo} from './circuit.ts';
 import {circuitWear,type SoloWear} from './outfit.ts';
@@ -30,6 +30,7 @@ function game(g:Game,seats:number){
 }
 function campaign(c:Career,key:Theme){
   return c?.theme===key&&amount(c.floor)&&c.floor>=1&&c.floor<=6&&[c.bank,c.rep,c.points].every(amount)&&
+    (c.pc===undefined||amount(c.pc)&&c.pc>=1&&c.pc<=rank(c.rep))&&
     (c.stock===undefined||!!c.stock&&typeof c.stock==='object'&&!Array.isArray(c.stock)&&
       Object.entries(c.stock).every(([k,v])=>supplies.some(id=>id===k)&&amount(v)&&v<=9))&&
     (!c.trip?.supply||supplies.includes(c.trip.supply))&&

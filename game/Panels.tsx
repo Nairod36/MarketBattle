@@ -5,6 +5,7 @@ import {useState,useEffect,useRef,type ReactNode} from 'react';
 import {AlarmClock,Check,ChevronRight,CircleHelp,Minus,Plus,RotateCcw,Share2,Smartphone,Swords,Trophy,Volume2,VolumeX,X,Zap,Wifi,Vibrate,Clapperboard} from 'lucide-react';
 import {Account,ProfileLink} from './Account';
 import {Wardrobe} from './Shop';
+import {movingAverage,pcTier} from './career';
 import {careerPanels,CareerHand,CareerTrade,EffectLine,PowerDraft} from './CareerUI';
 import {useGuide} from './guide';
 import {CardHand,League,RivalReport,SecondStory} from './CircuitUI';
@@ -52,6 +53,7 @@ function Trade({b}:{b:B}){
   const [buy,side]=useState(!(b.tab && me.holdings[id]));
   const [qty,quantity]=useState(1);
   const c=companies[id],series=m.charts[id],price=last(series),delta=change(series),held=me.holdings[id];
+  const average=b.trip&&pcTier(b.career)>=3?movingAverage(series):[];
   const limit=buy?buyingPower(m,me.cash,price):Math.min(held,10000),subtotal=price*qty,fees=fee(m,subtotal);
   const message=me.ready?t('Tour déjà validé'):count(me,day)>=b.orders?t('Plus d’ordres aujourd’hui'):!limit?buy?t('Solde insuffisant'):t('Aucune action à vendre'):'';
   const label=buy?t('Acheter'):t('Vendre');
@@ -61,7 +63,11 @@ function Trade({b}:{b:B}){
   const risk=Math.round(exposure*price*.05),low=-risk,high=risk;
   return <>
     <div className="trade-title"><Badge id={id}/><div><h3>{c.name}</h3><small>{c.ticker} · {c.sector}</small></div><div><h3>{money(price)}</h3><b className={delta>=0?'up':'down'}>{percent(delta,1)}</b></div></div>
-    <div className="plot"><Graph series={series} big/></div>
+    <div className="plot"><Graph series={series} average={average} big/></div>
+    {!!average.length&&<div className="ma-label">
+      <span>{L('Moyenne des 5 derniers cours','5-period moving average')}</span>
+      <b>{money(Math.round(last(average)))}</b>
+    </div>}
     {!!signal && <div className="insight"><b className={signal>0?'up':'down'}>{signal>0?'↗':'↘'} {m.news.asset===id?'Mia':t('Écho')}</b>
       {m.news.asset===id?briefs[id][m.news.up?0:1]:event?.headline}</div>}
     <button className="wire-link" onClick={()=>b.dossier(id)}>News · {L('Suivre','Follow')} {c.name}<ChevronRight size={16}/></button>
@@ -227,7 +233,7 @@ export function Panels({b}:{b:B}){
     if(b.waiting)return <Lobby b={b}/>;
     return null;
   }
-  const extraTitles={tower:L('Ascenseur','Elevator'),contracts:L('Choisis ton contrat','Choose a contract'),store:L('Boutique','Shop'),ledger:L('Bilan de carrière','Career history'),runInfo:L('Contrat en cours','Current contract'),settlement:L('Bilan du contrat','Contract results')};
+  const extraTitles={computer:L('Mon ordinateur','My computer'),tower:L('Ascenseur','Elevator'),contracts:L('Choisis ton contrat','Choose a contract'),store:L('Boutique','Shop'),ledger:L('Bilan de carrière','Career history'),runInfo:L('Contrat en cours','Current contract'),settlement:L('Bilan du contrat','Contract results')};
   if(key==='account')return <Sheet title={L('Mon compte','My account')} close={b.account.status==='loading'?undefined:close}><Account b={b}/></Sheet>;
   if(key==='wardrobe'&&b.mode==='solo')return <Sheet title={L('Vestiaire rapide','Quick play wardrobe')} close={close}><Wardrobe b={b}/></Sheet>;
   if(b.inCareer&&Object.hasOwn(careerPanels,key)){

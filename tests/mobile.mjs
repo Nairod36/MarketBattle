@@ -96,7 +96,61 @@ try{
   await button(shop,'Carrière');
   assert.equal(await pixels(actor),mug);
   assert.deepEqual((await read()).campaigns,equipped.campaigns);
+  // Test the old save path, including a fully ranked campaign with no PC key.
+  await tap(shop,'.pc-link');
+  await tap(shop,'[data-tier="2"]');
+  assert.ok(await shop.locator('.sheet .primary').isDisabled());
+  await button(shop,'Fermer');
+  await shop.evaluate(()=>{
+    const s=JSON.parse(localStorage.getItem('marketbattle-v1'));
+    Object.assign(s.campaigns.london,{rep:3300,bank:26000,points:99,floor:6});
+    delete s.campaigns.london.pc;
+    localStorage.setItem('marketbattle-v1',JSON.stringify(s));
+  });
+  await shop.reload();
+  const plate='.scene .desk-plate',sample='.pc-view .desk-plate';
+  const models=new Set([await pixels(plate)]);
+  await button(shop,'Boutique');
+  await button(shop,'Bureau');
+  await tap(shop,'.shop-pc');
+  await tap(shop,'[data-tier="6"]');
+  assert.ok(await shop.locator('.sheet .primary').isDisabled());
+  for(let tier=2;tier<=6;tier++){
+    await tap(shop,'[data-tier="'+tier+'"]');
+    const preview=await pixels(sample);
+    models.add(preview);
+    assert.ok(await shop.locator('.sheet').evaluate(x=>x.scrollWidth<=x.clientWidth+1));
+    assert.equal(await shop.locator(plate).getAttribute('data-pc'),String(tier-1));
+    await tap(shop,'.sheet .primary');
+    await shop.locator(plate+'[data-pc="'+tier+'"]').waitFor({state:'attached'});
+    assert.equal(await pixels(plate),preview);
+  }
+  assert.equal(models.size,6);
+  await button(shop,'Fermer');
+  await shop.reload();
+  await shop.locator(plate+'[data-pc="6"]').waitFor();
+  // The space to the right of the one monitor is transparent down to the desk.
+  assert.equal(await shop.locator(plate).evaluate(c=>c.getContext('2d')
+    .getImageData(580,120,75,206).data.some(v=>v!==0)),false);
+  assert.equal(await shop.locator('.scene .work-plane svg.city').count(),1);
+  const built=await read();
+  assert.equal(built.campaigns.london.pc,6);
+  assert.equal(built.campaigns.london.bank,17100);
+  assert.equal(built.campaigns.london.points,65);
+  assert.deepEqual(built.campaigns.cyber,equipped.campaigns.cyber);
+  assert.deepEqual(built.solo,equipped.solo);
+  await button(shop,'Choisir un contrat');
+  await tap(shop,'.sheet .primary');
+  await shop.locator('.stock').first().tap();
+  await shop.locator('.ma-curve').waitFor();
+  await tap(shop,'.conditional summary');
+  assert.equal(await shop.locator('.conditional>div button').count(),5);
+  await button(shop,'Fermer');
+  await button(shop,'Partie rapide');
+  await shop.locator('.stock').first().tap();
+  assert.equal(await shop.locator('.ma-curve,.conditional,.desk-plate').count(),0);
   await shop.close();
+  console.log('320px · six PC models, single display, upgrades, trade tools and persistence OK');
   console.log('320px · preview pixels match purchase, Solo and expanded scene isolated on reload');
   const checks=[];
   try{

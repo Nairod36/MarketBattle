@@ -83,7 +83,7 @@ export function Badge({id}:{id:number}) {
   const color=companies[id].color;
   return <span className="badge" style={{background:color+'1e',borderColor:color+'45'}}><Pixel name={icons[id]}/></span>
 }
-export function Graph({series,big=false}:{series:number[];big?:boolean}) {
+export function Graph({series,big=false,average=[]}:{series:number[];big?:boolean;average?:number[]}) {
   const high=Math.max(...series),low=Math.min(...series),width=big?316:104,height=big?104:40;
   const points=series.map((v,i)=>[i*width/(series.length-1),height-4-(height-8)*(v-low)/(high-low||1)]);
   const id='fill'+series[0]+(big?'big':'small');
@@ -93,7 +93,8 @@ export function Graph({series,big=false}:{series:number[];big?:boolean}) {
     <defs><linearGradient id={id} x1="0" x2="0" y1="0" y2="1"><stop stopColor="currentColor" stopOpacity=".28"/><stop offset="1" stopColor="currentColor" stopOpacity="0"/></linearGradient></defs>
     <path d={line+'V'+height+'H0Z'} fill={'url(#'+id+')'}/>
     <path className="draw-line" pathLength={1} d={line} fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={big?2.5:2} vectorEffect="non-scaling-stroke"/>
+    {average.length>1&&<polyline className="ma-curve" fill="none" stroke="#ffe1a1" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke"
+      points={average.map((v,i)=>[points[series.length-average.length+i][0],height-4-(height-8)*(v-low)/(high-low||1)].join(',')).join(' ')}/>}
     <circle className="trade-dot" cx={width} cy={points.at(-1)![1]} r={big?4:2.6} fill="currentColor"/>
   </svg>
 }
-

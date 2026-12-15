@@ -1,9 +1,9 @@
 import {useLayoutEffect,useRef,useState} from 'react';
-import {Check,Lock,Maximize2,Minimize2,Star,Wallet} from 'lucide-react';
+import {Check,ChevronRight,Lock,Monitor,Maximize2,Minimize2,Star,Wallet} from 'lucide-react';
 import type {BattleState as B} from './useBattle';
 import {value} from './engine';
 import {rivals} from './circuit';
-import {canUse,reserve,shop,type Item,type Supply,type Theme} from './career';
+import {canUse,pcTier,reserve,shop,type Item,type Supply,type Theme} from './career';
 import {circuitWear,previewLook,type SceneLook,type SoloWear} from './outfit';
 import {DeskLife,pose,catPose} from './ambience';
 import {drawDesk,W,H} from './paintDesk';
@@ -52,7 +52,7 @@ function Sample({b,look,slot}:{b:B;look:SceneLook;slot:Slot}){
       c.save();
       if(prop==='bare'){
         c.scale(.3,.3);c.translate(-961,-520);
-        furniture(c,theme,floor,b.level,b.career.owner);
+        furniture(c,theme,floor,b.level,pcTier(b.career));
       }else{
         const scale=prop==='coffee'?.72:.57;
         c.translate(90,119);c.scale(scale,scale);c.translate(-1351,-752);
@@ -76,7 +76,7 @@ function Sample({b,look,slot}:{b:B;look:SceneLook;slot:Slot}){
     if(sheet.complete&&sheet.naturalWidth)draw();
     else sheet.addEventListener('load',draw,{once:true});
     return ()=>{disposed=true;sheet.removeEventListener('load',draw)};
-  },[wear,cat,prop,slot,theme,floor,b.level,b.inCareer&&b.career.owner]);
+  },[wear,cat,prop,slot,theme,floor,b.level,b.career.pc]);
   return <canvas ref={ref} width="180" height="128" aria-hidden="true"/>;
 }
 
@@ -204,6 +204,9 @@ export function Store({b}:Props){
       <small>{note}</small>{consumable&&<small>{L('Pendant le contrat, ouvre Cartes pour en utiliser un par jour.','Open Cards during a contract to use one per day.')}</small>}
     </div>
     <button className="primary" disabled={selected||!available} onClick={()=>{b.purchase(id);confirm(id)}}>{label}</button>
+    {tab===1&&<button className="shop-pc" onClick={()=>b.show('computer')}>
+      <Monitor size={20}/>{L('Améliorer mon PC','Upgrade my PC')}<span>{pcTier(c)}/6</span><ChevronRight size={16}/>
+    </button>}
     <small className="shop-scope">{L('Achats et équipement réservés à cette campagne.','Purchases and gear stay in this campaign.')}</small>
   </>;
 }

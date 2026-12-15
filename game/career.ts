@@ -64,14 +64,46 @@ export type RecordLine={
 };
 export type Career={
   theme:Theme;owner:boolean;floor:number;bank:number;peak:number;rep:number;points:number;played:number;won:number;streak:number;
-  stock?:Partial<Record<Supply,number>>;owned:Item[];look:Look;log:RecordLine[];trip:Trip|null;
+  pc?:number;stock?:Partial<Record<Supply,number>>;owned:Item[];look:Look;log:RecordLine[];trip:Trip|null;
 };
 export function newCareer(theme:Theme='london'):Career{
-  return {theme,owner:false,floor:1,bank:seedMoney,peak:seedMoney,rep:0,points:0,played:0,won:0,streak:0,
+  return {theme,pc:1,owner:false,floor:1,bank:seedMoney,peak:seedMoney,rep:0,points:0,played:0,won:0,streak:0,
     owned:['basic','tuxedo','bare'],look:{wear:'basic',cat:'tuxedo',prop:'bare'},log:[],trip:null};
 }
 export function newCampaigns(){
   return {london:newCareer('london'),cyber:newCareer('cyber'),sakura:newCareer('sakura')};
+}
+// A rank unlocks the next machine for purchase. Moving to another floor
+// never changes the hardware, and saves from before this shop start at 1.
+export const computers=[
+  {cash:0,points:0}, {cash:500,points:0}, {cash:900,points:3},
+  {cash:1500,points:6}, {cash:2400,points:10}, {cash:3600,points:15},
+] as const;
+export const pcTier=(c:Career)=>c.pc&&Number.isInteger(c.pc)&&computers[c.pc-1]?c.pc:1;
+export function canUpgrade(c:Career,tier:number){
+  const item=computers[tier-1];
+  return !!item && tier===pcTier(c)+1 && !c.trip && rank(c.rep)>=tier &&
+    c.bank-item.cash>=reserve && c.points>=item.points;
+}
+export function upgradeComputer(c:Career,tier:number):Career{
+  if(!canUpgrade(c,tier))return c;
+  const {cash,points}=computers[tier-1];
+  return {...c,pc:tier,bank:c.bank-cash,points:c.points-points};
+}
+// Only complete five-price windows, aligned to the last quote in each one.
+export function movingAverage(series:number[]){
+  return series.slice(4).map((_,i)=>series.slice(i,i+5).reduce((sum,v)=>sum+v,0)/5);
+}
+export const triggerSteps=(c:Career)=>pcTier(c)>=2?[1,2,3,6,9]:[3,6,9];
+export function skillCharges(c:Career){
+  const r=c.trip,capacity=pcTier(c)>=6?2:1;
+  if(!r)return capacity;
+  // Each closed day already records activation. The current day is still open.
+  return capacity-r.effects.filter(e=>e.skill).length-Number(r.skillDay===r.market.day);
+}
+export function canActivate(c:Career){
+  const r=c.trip;
+  return !!r&&!r.review&&r.skillDay!==r.market.day&&skillCharges(c)>0;
 }
 export function visitFloor(c:Career,level:number):Career{
   if(!Number.isInteger(level)||level<1||level>rank(c.rep))return c;
@@ -118,10 +150,10 @@ export function condition(trip:Trip){
 }
 export function activate(c:Career):Career{
   const r=c.trip;
-  if(!r || r.review || r.skillDay)return c;
+  if(!r || !canActivate(c))return c;
   return {...c,trip:{...r,skillDay:r.market.day}};
 }
-export const orderLimit=(c:Career)=>ORDERS+Number(c.trip?.supply==='ticket')+(c.theme==='cyber'&&c.trip?.skillDay===c.trip?.market.day&&c.trip?3:0)+Number(c.trip?.picks.includes('extra')??false)+Number(rank(c.rep)>=5);
+export const orderLimit=(c:Career)=>ORDERS+Number(c.trip?.supply==='ticket')+(c.theme==='cyber'&&c.trip?.skillDay===c.trip?.market.day&&c.trip?3:0)+Number(c.trip?.picks.includes('extra')??false)+Number(rank(c.rep)>=5)+Number(pcTier(c)>=5);
 export const bonusHand=(c:Career)=>extras.filter(id=>c.owned.includes(id)&&!c.trip?.effects.some(r=>r.extra===id));
 export function playBonus(c:Career,id:Extra):Career{
   const r=c.trip;
@@ -134,7 +166,7 @@ export function setTrigger(c:Career,order?:Trigger):Career{
   if(order){
     const {side,asset,qty,percent}=order,p=r.players[0];
     if(!Number.isInteger(asset)||!r.market.charts[asset]||!Number.isInteger(qty)||qty<1||qty>10000||
-        ![3,6,9].includes(Math.abs(percent))||!['buy','sell'].includes(side))return c;
+        !triggerSteps(c).includes(Math.abs(percent))||!['buy','sell'].includes(side))return c;
     if(side==='buy' && (percent>0 || qty*triggerPrice(r.market,order)>p.cash))return c;
     if(side==='sell' && qty>p.holdings[asset])return c;
   }
@@ -152,9 +184,9 @@ export function openDay(c:Career,choice?:Power,now=Date.now()):Career{
   return {...c,trip:{...r,review:false,offers:[],picks:choice?[...r.picks,choice]:r.picks,
     market:{...r.market,deadline:urgency(r.market)?now+ROUND:0}}};
 }
-function draw(exclude:Power[],rng:()=>number){
+function draw(exclude:Power[],rng:()=>number,count:number){
   const pool=powers.filter(id=>!exclude.includes(id));
-  return Array.from({length:3},()=>pool.splice(Math.floor(rng()*pool.length),1)[0]);
+  return Array.from({length:count},()=>pool.splice(Math.floor(rng()*pool.length),1)[0]);
 }
 function settle(c:Career,r:Trip):Career{
   const p=r.players[0],closing=value(p,r.market);
@@ -249,6 +281,6 @@ export function careerMove(c:Career,a:Action,now=Date.now(),rng=Math.random):Car
   if(day===DAYS)return settle(c,r);
   r.review=true;
   m.deadline=0;
-  r.offers=day===1||day===3?draw(r.picks,rng):[];
+  r.offers=day===1||day===3?draw(r.picks,rng,pcTier(c)>=4?4:3):[];
   return {...c,trip:r};
 }

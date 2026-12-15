@@ -3,7 +3,7 @@ import type {BattleState as B} from './useBattle';
 import {W,H} from './paintDesk';
 import {furniture} from './furniture';
 import type {Theme} from './career';
-import {change} from './engine';
+import {pcTier} from './career';
 
 export function floorSrc(level:number,theme:Theme){
   // Each atlas contains three floors. Crop within each panel, including at tall aspect ratios.
@@ -33,34 +33,16 @@ export function Backdrop({b}:{b:B}){
   </>;
 }
 
-export function Workstation({b}:{b:B}){
+export function Workstation({b,tier=pcTier(b.career)}:{b:B;tier?:number}){
   const canvas=useRef<HTMLCanvasElement>(null);
-  const {theme,floor,owner}=b.career,rank=b.level;
+  const {theme,floor}=b.career,rank=b.level;
   useLayoutEffect(()=>{
     const c=canvas.current?.getContext('2d');
     if(!c)return;
     c.clearRect(0,0,c.canvas.width,c.canvas.height);
     c.save();c.scale(c.canvas.width/W,c.canvas.height/H);
-    furniture(c,theme,floor,rank,owner);
+    furniture(c,theme,floor,rank,tier);
     c.restore();
-  },[theme,floor,rank,owner]);
-  const accent=theme==='sakura'?'#ffd4ad':theme==='cyber'?'#78ffff':'#a7f4cd';
-  const values=b.me.values;
-  // Give a new account a flat initial mark, never an invented positive move.
-  const points=values.length<2?[values[0],values[0]]:values;
-  return <>
-    <canvas ref={canvas} width={W/2} height={Math.round(H/2)} className="city desk-plate" aria-hidden="true"/>
-    {rank>=3&&<svg className="city" viewBox="0 0 1672 941" aria-hidden="true">
-      {b.market.charts.map((chart,i)=><g key={i} transform={'translate('+(1062-i*3)+' '+(461+i*36)+') skewY(-5)'}>
-        <rect width="133" height="26" fill="#202940"/>
-        <rect width="19" height="24" fill={change(chart)<0?'#ff7696':accent}/>
-        <polyline fill="none" stroke={change(chart)<0?'#ff7696':accent} strokeWidth="4" points={chart.map((v,k)=>
-          [26+k*105/(chart.length-1),23-20*(v-Math.min(...chart))/(Math.max(...chart)-Math.min(...chart)||1)].join(',')).join(' ')}/>
-      </g>)}
-      {rank>=5&&<g transform="translate(1032 320) skewY(-5)">
-        <polyline stroke={accent} strokeWidth="6" fill="none" points={points.map((v,i)=>[i*252/(points.length-1),38-Math.max(-31,Math.min(31,(v/points[0]-1)*180))].join(',')).join(' ')}/>
-      </g>}
-    </svg>}
-  </>;
+  },[theme,floor,rank,tier]);
+  return <canvas ref={canvas} width={W/2} height={Math.round(H/2)} data-pc={tier} className="city desk-plate" aria-hidden="true"/>;
 }
-
