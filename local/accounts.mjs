@@ -13,12 +13,18 @@ export function accounts(db){
     id TEXT PRIMARY KEY, name TEXT NOT NULL COLLATE NOCASE UNIQUE,
     salt BLOB NOT NULL, secret BLOB NOT NULL, progress TEXT NOT NULL,
     version INTEGER NOT NULL DEFAULT 1, updated INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS mb_solo_capital(
+    owner TEXT PRIMARY KEY REFERENCES mb_users(id) ON DELETE CASCADE,
+    cents INTEGER NOT NULL CHECK(cents BETWEEN 10000 AND 1000000));
     CREATE TABLE IF NOT EXISTS mb_sessions(
     hash TEXT PRIMARY KEY, owner TEXT NOT NULL REFERENCES mb_users(id), expires INTEGER NOT NULL);
     CREATE INDEX IF NOT EXISTS mb_session_expiry ON mb_sessions(expires);`);
   const sessions=db.prepare(`SELECT id,name,version,progress,updated FROM mb_sessions
     JOIN mb_users ON owner=id WHERE hash=? AND expires>?`);
-  const snapshot=row=>({id:row.id,name:row.name,version:row.version,updated:row.updated,progress:JSON.parse(row.progress)});
+  // Only server provisioned accounts have a custom opening stake. It isn't
+  // writable through a progress upload and is never included in duel state.
+  const stake=db.prepare('SELECT cents AS soloCapital FROM mb_solo_capital WHERE owner=?');
+  const snapshot=row=>({...stake.get(row.id),id:row.id,name:row.name,version:row.version,updated:row.updated,progress:JSON.parse(row.progress)});
   let working=0;
   const attempts=new Map();
   function throttle(key,limit){

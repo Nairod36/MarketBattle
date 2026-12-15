@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {apply,available,bias,closeDay,count,DAYS,deck,events,last,ORDERS,start,START,value} from '../game/engine.ts';
-import {closeSolo,rivals,soloGame,unlocked,victory} from '../game/circuit.ts';
+import {closeSolo,rivals,soloGame,soloTarget,unlocked,victory} from '../game/circuit.ts';
 import {dispatch} from '../game/rooms.ts';
 import {createStore} from '../local/db.mjs';
 
@@ -119,4 +119,24 @@ test('Cartes secrètes en duel, y compris à la clôture par expiration',async t
   assert.equal(first.self.history[0].card,'guard');
   assert.equal(second.self.history[0].card,'trio');
   assert.ok(!JSON.stringify(first).includes('trio'));
+});
+
+test('Mise personnalisée en Solo · même capital pour le rival, objectif +10 %, aucun effet sur les duels',()=>{
+  const capital=1_000_000;
+  for(const id of rivals.keys()){
+    const match=soloGame(id,true,Math.random,capital),p=match.players[0],r=match.rival.player;
+    assert.deepEqual([p.cash,r.cash,p.values[0],r.values[0]],Array(4).fill(capital));
+    assert.equal(soloTarget(capital),1_100_000);
+    for(let d=1;d<=DAYS;d++){
+      apply(p,match.market,{kind:'end'});
+      closeSolo(match,()=>.42);
+      assert.ok(r.cash>=0&&count(r,d)<=ORDERS);
+    }
+    r.holdings.fill(0);r.cash=capital;
+    p.cash=1_099_999;assert.equal(victory(match),false);
+    p.cash++;assert.equal(victory(match),true);
+  }
+  assert.equal(soloGame().players[0].cash,START);
+  assert.deepEqual(start(true).players.map(p=>p.cash),[START,START]);
+  assert.equal(soloTarget(START),11000);
 });

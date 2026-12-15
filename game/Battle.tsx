@@ -9,7 +9,7 @@ import {ChartCandlestick, Building2, Gamepad2, Swords, Settings, PieChart, Volum
   Star, Check, Zap, History, Maximize, Timer, Radio, CircleHelp, AlarmClock, ScrollText,
   ChevronRight, FastForward, HandCoins} from 'lucide-react';
 import {Badge,Brand,Pixel,Graph} from './Art';
-import {DAYS,TARGET,companies,change,last,count,urgency,questProgress} from './engine';
+import {DAYS,companies,change,last,count,urgency,questProgress} from './engine';
 import {useBattle,type BattleState as B} from './useBattle';
 import {Interlude} from './Interlude';
 import {Tutor} from './Tutor';
@@ -161,7 +161,7 @@ function Game() {
       <Console b={b}/>
       <aside><Market b={b}/><Quest b={b}/></aside>
       <footer><button onClick={b.teach}><CircleHelp size={16}/>{t('Comment jouer ?')}</button>
-        <span>{b.trip?money(b.trip.target):b.mode==='solo'?t('Objectif solo')+' · '+money(TARGET,0):t('Pot du duel · 200 $')} <i/> {t('Argent fictif')}</span>
+        <span>{b.trip?money(b.trip.target):b.mode==='solo'?t('Objectif solo')+' · '+money(b.targetCash,0):t('Pot du duel · 200 $')} <i/> {t('Argent fictif')}</span>
       </footer>
     </main>:<div className="backdrop"/>}
     <Panels b={b}/><Receipt b={b}/>

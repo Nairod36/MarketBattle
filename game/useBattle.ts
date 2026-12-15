@@ -1,4 +1,4 @@
-import {closeSolo,soloGame,unlocked,victory} from './circuit';
+import {closeSolo,soloGame,soloTarget,unlocked,victory} from './circuit';
 import {newCampaigns,activate,rank,visitFloor,buyTower,launch,openDay,careerMove,orderLimit,playBonus,acquire,setTrigger,
   type Theme,type Career,type Contract,type Item,type Extra,type Trigger,type Power} from './career';
 import {modeLook,soloLook,type Mode,type SoloWear} from './outfit';
@@ -145,6 +145,11 @@ export function useBattle(){
     go(onlineHere?'online':data?.mode??'solo');
   }
   const account=useCloud(save,mode,loaded,openProfile);
+  // A completed game retains its original stake. A replay takes the signed-in
+  // account's current Solo stake. Neither value is used to create a duel.
+  const soloCapital=account.user?.soloCapital??START;
+  const openingCash=mode==='solo'?me.values[0]||START:START;
+  const targetCash=soloTarget(openingCash);
   const go=(m:Mode)=>{
     play([]);setLesson(null);
     setHome(m==='career');pin(null);signalDesk(null);switchMode(m);show(null);positions(false);say('');report('');celebrate(null);
@@ -293,7 +298,7 @@ export function useBattle(){
   function reset(m:Mode,id=save.solo.rival?.id??0) {
     if(m==='solo'){
       if(!unlocked(id,medals))return;
-      patch({solo:soloGame(id),review:false});
+      patch({solo:soloGame(id,false,Math.random,soloCapital),review:false});
     }
     else if(m==='local')patch({local:start(true),cover:true,seat:0});
     go(m);sound();
@@ -402,7 +407,7 @@ export function useBattle(){
   }
   const endDay=()=>count(me,day)===0 && !trip?.auto?show('skip'):act({kind:'end'});
   const totalXP=save.lifetime+(finished||hub?0:xp(me));
-  return {film:films[0] as Film|undefined,finishFilm,account,lesson,setLesson,teach,desk,look,dressSolo,career,selectCareer,skill,inCareer,hub,trip,level,orders,begin,resume,travel,own,purchase,automate,useCard,focus,signal,scan,rival,medals,active,review,nextSession,lastReport,visit,recall:()=>callMia(n=>n+1),reward,sound,haptic,
+  return {openingCash,targetCash,soloCapital,film:films[0] as Film|undefined,finishFilm,account,lesson,setLesson,teach,desk,look,dressSolo,career,selectCareer,skill,inCareer,hub,trip,level,orders,begin,resume,travel,own,purchase,automate,useCard,focus,signal,scan,rival,medals,active,review,nextSession,lastReport,visit,recall:()=>callMia(n=>n+1),reward,sound,haptic,
     save,patch,mode,go,link,modal,show,notice,say,problem,report,busy,online,local,game,market,seat,me,day,finished,other,
     handoff,waiting,rushLeft,seconds,totalXP,loaded,id,tab,positions,inspect,pass,reset,connect,unlink,act,endDay,
     toggleSound:()=>{if(!save.audio)chime([440,660]);patch({audio:!save.audio});}};

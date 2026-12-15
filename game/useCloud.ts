@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import type {Mode} from './outfit';
 import {validProgress,type Progress,type Save} from './progress';
 
-type Profile={name:string;id:string;version:number;updated:number;progress:Progress};
+type Profile={soloCapital?:number;name:string;id:string;version:number;updated:number;progress:Progress};
 type Pending={version:number;progress:Progress};
 type Status='guest'|'loading'|'saved'|'writing'|'offline'|'expired'|'conflict';
 const marker='mb-account';

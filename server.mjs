@@ -10,11 +10,18 @@ const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8'
   '.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.woff':'font/woff','.txt':'text/plain'};
 const port=Number(process.env.PORT || 3000);
 const host=process.env.HOST || '127.0.0.1';
-const db=createStore(process.env.DB_PATH || fileURLToPath(new URL('marketbattle.db',import.meta.url)));
+const betaRelease=process.env.NODE_ENV==='production'&&process.env.DB_PATH==='/data/rooms.db'&&
+  host==='127.0.0.1'&&[3101,3102].includes(port);
+const db=createStore(process.env.DB_PATH || fileURLToPath(new URL('marketbattle.db',import.meta.url)),betaRelease);
 const server=createServer(async (req,res)=>{
   const fail=(status)=>{res.writeHead(status);res.end();};
   try {
     const url=new URL(req.url,'http://localhost');
+    // Read-only deploy check. The migration runs only at process startup.
+    if(req.method==='GET'&&url.pathname==='/rollout.txt'&&db.rollout){
+      res.writeHead(200,{'Content-Type':'text/plain','Cache-Control':'no-store'});
+      return res.end(db.rollout);
+    }
     if(url.pathname==='/api/account')return await db.account(req,res);
     if(url.pathname==='/api/duel'){
       if(req.method!=='POST')return fail(405);

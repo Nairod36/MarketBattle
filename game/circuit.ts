@@ -1,4 +1,4 @@
-import {apply,available,bias,change,closeDay,companies,count,DAYS,emptyPlayer,last,ORDERS,start,TARGET,value,
+import {apply,available,bias,change,closeDay,companies,count,DAYS,emptyPlayer,last,ORDERS,start,START,TARGET,value,
   type Card,type Game,type Market,type Order,type Player} from './engine.ts';
 
 export const rivals=[
@@ -12,15 +12,20 @@ export const rivals=[
 export type Rival={id:number;player:Player};
 // Older solo games have no opponent. They can still finish with the 110 $ objective.
 export type Solo=Game & {rival?:Rival};
-export function soloGame(id=0,first=false,rng=Math.random):Solo{
-  const game=start();
+export const soloTarget=(opening:number)=>Math.ceil(opening*TARGET/START);
+export function soloGame(id=0,first=false,rng=Math.random,capital=START):Solo{
+  const game=start(),rival=emptyPlayer();
+  for(const player of [game.players[0],rival]){
+    player.cash=capital;
+    player.values=[capital];
+  }
   if(!first)game.market.news.asset=Math.floor(rng()*companies.length);
-  return {...game,rival:{id,player:emptyPlayer()}};
+  return {...game,rival:{id,player:rival}};
 }
 
 export function victory(game:Solo){
   const score=value(game.players[0],game.market);
-  return game.market.day>DAYS && score>=TARGET && (!game.rival || score>value(game.rival.player,game.market));
+  return game.market.day>DAYS && score>=soloTarget(game.players[0].values[0]||START) && (!game.rival || score>value(game.rival.player,game.market));
 }
 export function unlocked(id:number,medals:number[]){
   return !!rivals[id] && (id===0 || medals.includes(id-1));

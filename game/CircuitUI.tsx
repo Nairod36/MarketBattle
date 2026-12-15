@@ -3,8 +3,8 @@ import {bonusHand} from './career';
 import {useGuide} from './guide';
 import {useState,type CSSProperties} from 'react';
 import {Check,ChevronRight,Crown,Lock,Layers,Flag,Trophy,Wallet,ArrowUpRight,ArrowDownRight} from 'lucide-react';
-import {available,companies,deck,DAYS,last,START,TARGET,value,type Card,type Player} from './engine';
-import {unlocked} from './circuit';
+import {available,companies,deck,DAYS,last,START,value,type Card,type Player} from './engine';
+import {soloTarget,unlocked} from './circuit';
 import {CardIcon,Face} from './Sprites';
 import {Pixel} from './Art';
 
@@ -16,10 +16,10 @@ export function Race({b}:{b:B}){
   const {t,rivals,money,signed}=useLocale();
   const total=value(b.me,b.market),r=b.rival && rivals[b.rival.id];
   const solo=b.mode==='solo';
-  const other=solo && !r?TARGET:b.other;
+  const other=solo && !r?b.targetCash:b.other;
   const gap=total-other;
   const rival=r?.name??(solo?t('Objectif'):b.local?t('Joueur {n}',{n:2-b.seat}):t('Adversaire'));
-  return <div className="wallet race" style={{'--foe':r?.color??'#fe8ab7'} as CSSProperties}>
+  return <div className={b.openingCash>START?'wallet race high-stake':'wallet race'} style={{'--foe':r?.color??'#fe8ab7'} as CSSProperties}>
     <div className="scoreboard">
       <button className="my-score" onClick={()=>b.show('orders')} aria-label={t('Voir le capital et les ordres')}>
         <span className="avatar"><Pixel name="avatar" size={34}/></span>
@@ -33,10 +33,10 @@ export function Race({b}:{b:B}){
         {b.rival?<Face id={b.rival.id}/>:<Pixel name="trophy" size={32}/>}
       </button>
     </div>
-    <div className="tug"><i style={{width:Math.min(96,Math.max(4,50+gap/50))+'%'}}/></div>
+    <div className="tug"><i style={{width:Math.min(96,Math.max(4,50+gap*200/b.openingCash))+'%'}}/></div>
     <div className="match-info">
       <button onClick={()=>b.show('orders')}><Wallet size={15}/>{t('Dispo')} <b>{money(b.me.cash)}</b></button>
-      <button onClick={()=>b.show(solo?'league':'duel')}><Crown size={15}/>{solo?(r?t('Ligue {n}',{n:b.rival!.id+1})+' · ':'')+t('110 $ min.'):t('Pot de 200 $')}<ChevronRight size={14}/></button>
+      <button onClick={()=>b.show(solo?'league':'duel')}><Crown size={15}/>{solo?(r?t('Ligue {n}',{n:b.rival!.id+1})+' · ':'')+t('{amount} min.',{amount:money(b.targetCash,0)}):t('Pot de 200 $')}<ChevronRight size={14}/></button>
     </div>
   </div>;
 }
@@ -47,7 +47,7 @@ export function League({b}:{b:B}){
   const active=b.rival?.id;
   const played=b.me.trades.length || b.me.guess || b.me.card || b.day>1;
   return <>
-    <p>{t('Termine les cinq jours avec')} <b>{t('110 $ ou plus')}</b> {t('et dépasse ton rival pour débloquer le suivant.')}</p>
+    <p>{t('Termine les cinq jours avec')} <b>{t('{amount} ou plus',{amount:money(soloTarget(b.soloCapital),0)})}</b> {t('et dépasse ton rival pour débloquer le suivant.')}</p>
     <div className="ladder">
       {rivals.map((r,id)=>{
         const won=b.medals.includes(id),locked=!unlocked(id,b.medals),current=id===active;
@@ -62,7 +62,7 @@ export function League({b}:{b:B}){
     </div>
     {pick!==null && (pick!==active || b.finished) ? <>
       {!!played && !b.finished && <p className="warn">{t('Ce défi remplacera ta partie solo en cours.')}</p>}
-      <button className="primary" onClick={()=>b.reset('solo',pick)}>{t('Défier {name}',{name:rivals[pick].name})} · {money(START,0)}</button>
+      <button className="primary" onClick={()=>b.reset('solo',pick)}>{t('Défier {name}',{name:rivals[pick].name})} · {money(b.soloCapital,0)}</button>
     </>:<button className="primary" onClick={()=>b.show(null)}>{b.finished?t('Voir le résultat'):t('Retour au marché')}</button>}
     {b.active&&<button className="text" onClick={b.teach}>{t('Comment jouer ?')}</button>}
   </>;
@@ -139,11 +139,12 @@ export function RivalReport({b,final=false}:Props & {final?:boolean}){
 function RaceChart({me,rival}:{me:Player;rival:Player}){
   const {t}=useLocale();
   const series=[me.values,rival.values],prices=series.flat();
-  const low=Math.min(...prices),high=Math.max(...prices,TARGET);
+  const opening=me.values[0]||START;
+  const low=Math.min(...prices),high=Math.max(...prices,soloTarget(opening));
   const x=(i:number)=>8+304*i/DAYS,y=(n:number)=>68-(n-low)*60/(high-low||1);
   return <>
     <svg viewBox="0 0 320 80" role="img" aria-label={t('Évolution des deux portefeuilles sur cinq jours')}>
-      <path d={'M8 '+y(START)+'h304'} stroke="#42425d" strokeDasharray="4 4"/>
+      <path d={'M8 '+y(opening)+'h304'} stroke="#42425d" strokeDasharray="4 4"/>
       {series.map((a,i)=><g key={i} style={{color:i?'var(--accent)':'var(--mint)'}}>
         <polyline points={a.map((v,j)=>x(j)+','+y(v)).join(' ')} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" pathLength={1} className="draw-line"/>
         {a.map((v,j)=><circle key={j} cx={x(j)} cy={y(v)} r="3" fill="currentColor"/>)}

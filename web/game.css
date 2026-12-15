@@ -804,6 +804,16 @@ p{line-height:1.55;color:#c2c2da}
 .brief-top{justify-content:flex-start;gap:11px}
 .brief-top>.portrait{width:43px;height:43px;flex:none;border-radius:12px}
 .brief-top>span+span{display:grid}
+@media(max-width:480px){
+ .high-stake .scoreboard .avatar,.high-stake .scoreboard .rival-face{display:none}
+ .high-stake .scoreboard strong{font-size:clamp(.92rem,4.2vw,1.2rem)}
+ .high-stake .score-gap small{font-size:.72rem}
+ .high-stake .match-info button{font-size:clamp(.69rem,3.2vw,.825rem);gap:3px}
+ .high-stake .match-info svg:first-child{display:none}
+}
+@media(max-width:380px){
+ .high-stake .match-info svg{display:none}
+}
 .brief-top strong{color:#ff9aca;font:700 1.12rem Space}
 .brief-top b{display:flex;margin-left:auto;gap:4px}
 .brief p{line-height:1.46;color:#e6e0f0}

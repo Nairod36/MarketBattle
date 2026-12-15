@@ -12,7 +12,7 @@ import {Studio,Recap,Bits,Counter} from './Studio';
 import {Pixel,Badge,Graph} from './Art';
 import {timer} from './format';
 import type {BattleState as B} from './useBattle';
-import {START,TARGET,DAYS,companies,change,last,urgency,value,xp,count,payout,bias,volatility} from './engine';
+import {START,DAYS,companies,change,last,urgency,value,xp,count,payout,bias,volatility} from './engine';
 
 function Sheet({children,title,close,wide}:{children:ReactNode;title:string;close?():void;wide?:boolean}){
   const {t}=useLocale();
@@ -118,15 +118,15 @@ function Result({b}:{b:B}){
   const solo=b.mode==='solo',draw=!solo&&total===b.other,win=solo?victory(b.save.solo):total>b.other;
   const rank=b.rival?.id;
   const next=win && rank!==undefined?rivals[rank+1]:undefined;
-  const title=solo?(win?(rank===2?t('Champion du circuit !'):t('Victoire !')):total<TARGET?t('Objectif manqué'):total===b.other?t('Égalité !'):t('{name} gagne !',{name:rivals[rank!].name})):draw?t('Match nul !'):b.local?t('{name} gagne !',{name:t('Joueur {n}',{n:win?1:2})}):win?t('Victoire !'):t('Défaite');
+  const title=solo?(win?(rank===2?t('Champion du circuit !'):t('Victoire !')):total<b.targetCash?t('Objectif manqué'):total===b.other?t('Égalité !'):t('{name} gagne !',{name:rivals[rank!].name})):draw?t('Match nul !'):b.local?t('{name} gagne !',{name:t('Joueur {n}',{n:win?1:2})}):win?t('Victoire !'):t('Défaite');
   return <Sheet title={title}>
     <div className="result">
       <Pixel name={win||b.local?'trophy':'coin'} size={66}/>
       {(win||b.local)&&<Bits/>}
-      <div className="big"><Counter from={START} amount={total}/></div>
-      <p>{b.local?t('Joueur {n}',{n:1}):t('Ton portefeuille')} · <b className={total>=START?'up':'down'}>{percent((total-START)*100/START)}</b></p>
+      <div className="big"><Counter from={b.openingCash} amount={total}/></div>
+      <p>{b.local?t('Joueur {n}',{n:1}):t('Ton portefeuille')} · <b className={total>=b.openingCash?'up':'down'}>{percent((total-b.openingCash)*100/b.openingCash)}</b></p>
     </div>
-    {solo?<div className="line">{t('Objectif solo')}<b>{money(TARGET)}</b></div>:<>
+    {solo?<div className="line">{t('Objectif solo')}<b>{money(b.targetCash)}</b></div>:<>
       <div className="line">{b.local?t('Joueur {n}',{n:2}):t('Adversaire')}<b>{money(b.other)}</b></div>
       <p className="callout">{draw?t('Pot partagé. Chacun récupère 100 $.'):b.local?t('Le joueur {n} remporte les 200 $ du pot.',{n:win?1:2}):win?t('Tu rafles les 200 $ fictifs du pot !'):t('Ton adversaire rafle les 200 $ du pot.')}</p>
       {!b.local && <div className="line">{t('Ta part du pot')}<b>{money(payout(total,b.other))}</b></div>}
@@ -192,7 +192,7 @@ function Profile({b}:{b:B}){
 }
 function sheetTitles(t:ReturnType<typeof useLocale>['t']){return {league:t('Circuit solo'),cards:t('Cartes tactiques'),recap:t('Dernière clôture'),trade:t('Passer un ordre'),profile:t('Mon profil'),quests:t('Quêtes et urgences'),duel:t('Duel'),news:t('Flash info de Mia'),settings:t('Paramètres'),skip:t('Passer sans ordre ?'),reset:t('Recommencer ?'),scene:t('Salle de marché'),orders:t('Mon portefeuille'),leave:t('Quitter le salon ?')};}
 export function Panels({b}:{b:B}){
-  const {t,briefs,goals,L}=useGuide();
+  const {t,briefs,goals,L,money}=useGuide();
   const {modal:key,show,day,market:m,me}=b;
   const close=()=>show(null);
   if(!key) {
@@ -263,7 +263,7 @@ export function Panels({b}:{b:B}){
       <button className="primary" disabled={b.busy} onClick={()=>b.act({kind:'end'})}>{t('Valider sans ordre')}</button>
       <button className="text" onClick={close}>{t('Retour au marché')}</button></>}
     {key==='reset' && <><p>{t('Tu perdras la progression et l’XP de cette partie. Les résultats déjà enregistrés seront conservés.')}</p>
-      <button className="danger" onClick={()=>b.reset(b.mode)}>{t('Recommencer à 100 $')}</button><button className="text" onClick={close}>{t('Annuler')}</button></>}
+      <button className="danger" onClick={()=>b.reset(b.mode)}>{t('Recommencer à {amount}',{amount:money(b.mode==='solo'?b.soloCapital:START,0)})}</button><button className="text" onClick={close}>{t('Annuler')}</button></>}
     {key==='leave' && <><p>{t('Tu perdras l’accès au salon. Il expirera automatiquement. Si la partie a débuté, le chronomètre continuera sans toi.')}</p>
       <button className="danger" onClick={b.unlink}>{t('Quitter le salon')}</button><button className="text" onClick={close}>{t('Annuler')}</button></>}
   </Sheet>
